@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>1shot Lounge Bar | 12坪 L型吧台 3D 灰模原型 (v2)</title>
+  <style>
+    :root {
+      --glass-bg: rgba(12, 15, 22, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-hover: rgba(255, 255, 255, 0.12);
+      --accent-blue: #4f9cff;
+      --accent-amber: #f5b35d;
+      --text-main: #f3f6fb;
+      --text-dim: rgba(226, 232, 244, 0.70);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090b10;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+      touch-action: none;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    /* Loading Overlay */
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #080a0f;
+      gap: 14px;
+      transition: opacity 0.4s ease;
+    }
+    #loading.hide { opacity: 0; pointer-events: none; }
+    .loader-ring {
+      width: 34px;
+      height: 34px;
+      border: 2.5px solid rgba(79, 156, 255, 0.22);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 13px; color: var(--text-dim); letter-spacing: 0.04em; }
+
+    #error-banner {
+      display: none;
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(180, 42, 42, 0.92);
+      color: #fff;
+      font-size: 13px;
+      max-width: 90vw;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      right: calc(14px + var(--safe-right));
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .hud-top-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .zone-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 6px 8px;
+      border-radius: 999px;
+      min-height: 40px;
+    }
+    .zone-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(79, 156, 255, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      font-size: 11px;
+      font-weight: 700;
+      color: #dbeafe;
+      flex-shrink: 0;
+    }
+    .zone-meta { display: flex; flex-direction: column; line-height: 1.2; }
+    .zone-title { font-size: 12.5px; font-weight: 700; color: var(--text-main); }
+    .zone-sub { font-size: 10px; color: var(--text-dim); margin-top: 1px; }
+
+    /* Nav segmented buttons */
+    .nav-group {
+      display: flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 2px;
+      position: relative;
+    }
+    .nav-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .nav-btn:hover { background: var(--glass-hover); color: #fff; }
+    .nav-btn.active {
+      background: rgba(48, 128, 255, 0.34);
+      border-color: rgba(96, 165, 250, 0.68);
+      color: #fff;
+    }
+
+    /* Tools dropdown */
+    .tools-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 260px;
+      padding: 12px;
+      border-radius: 16px;
+      flex-direction: column;
+      gap: 9px;
+      z-index: 40;
+    }
+    .tools-menu.open { display: flex; }
+    .tool-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-main);
+      gap: 8px;
+    }
+    .tool-divider { height: 1px; background: rgba(255,255,255,0.1); margin: 1px 0; }
+    .toggle-btn {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08);
+      color: var(--text-dim);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .toggle-btn.on {
+      background: rgba(59, 130, 246, 0.38);
+      border-color: rgba(96, 165, 250, 0.72);
+      color: #fff;
+    }
+    .tool-slider-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .tool-slider-wrap input[type="range"] { width: 100%; accent-color: var(--accent-blue); }
+    .file-btn {
+      appearance: none;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px dashed rgba(96, 165, 250, 0.55);
+      background: rgba(59, 130, 246, 0.14);
+      color: #dbeafe;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+    }
+    .file-btn:hover { background: rgba(59, 130, 246, 0.26); }
+    .file-btn.amber {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(245, 158, 11, 0.13);
+      color: #fef3c7;
+    }
+    .tool-btn-secondary {
+      appearance: none;
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.07);
+      color: var(--text-dim);
+      font-size: 11px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .coord-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: #93c5fd;
+      background: rgba(0,0,0,0.32);
+      padding: 5px 8px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    /* Status pill top-right */
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
+    }
+
+    /* Floorplan Mini-map (oriented 1:1 with user's floorplan photo!) */
+    #minimap-card {
+      position: fixed;
+      top: calc(58px + var(--safe-top));
+      right: calc(14px + var(--safe-right));
+      z-index: 18;
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #minimap-card.hidden { display: none; }
+    .minimap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-dim);
+      padding: 0 2px;
+      gap: 8px;
+    }
+    #minimap {
+      width: 176px;
+      height: 128px;
+      border-radius: 8px;
+      background: rgba(7, 9, 14, 0.78);
+      cursor: pointer;
+      display: block;
+    }
+
+    /* Floating 3D-projected POI markers */
+    #poi-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+    .poi-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(12, 15, 22, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.44);
+      transition: border-color 0.2s, background 0.2s, opacity 0.15s;
+    }
+    .poi-tag:hover { background: rgba(24, 34, 52, 0.92); border-color: rgba(96, 165, 250, 0.75); }
+    .poi-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .poi-dot.blue { background: #60a5fa; box-shadow: 0 0 6px rgba(96, 165, 250, 0.85); }
+    .poi-dot.amber { background: #fbbf24; box-shadow: 0 0 6px rgba(251, 191, 36, 0.85); }
+
+    /* Virtual Joystick (bottom-left) */
+    #joystick-wrap {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: calc(20px + var(--safe-left));
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      touch-action: none;
+    }
+    .joystick-hint {
+      font-size: 10px;
+      color: rgba(226, 232, 244, 0.80);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+      background: rgba(10, 12, 18, 0.50);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.1);
+      pointer-events: none;
+    }
+    #joystick-base {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(20, 32, 54, 0.34) 0%, rgba(10, 14, 22, 0.64) 100%);
+      border: 1.5px solid rgba(140, 178, 255, 0.36);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(79, 156, 255, 0.14);
+      position: relative;
+      touch-action: none;
+    }
+    #joystick-base::before {
+      content: '';
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+    }
+    #joystick-dir-dot {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: rgba(255, 194, 102, 0.8);
+      pointer-events: none;
+    }
+    #joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #72b4ff 0%, #2563eb 70%, #1d4ed8 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.65);
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.08s ease-out;
+    }
+    #joystick-knob.dragging { transition: none; }
+
+    /* Bottom-center dynamic prompt */
+    #prompt-pill {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 8px 16px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: min(370px, 56vw);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .prompt-title { font-size: 12px; font-weight: 700; color: #fde68a; }
+    .prompt-desc { font-size: 10.5px; color: var(--text-dim); margin-top: 2px; }
+
+    #toast {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 35;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #f8fafc;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 86vw;
+      text-align: center;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 680px) {
+      .status-pill { display: none; }
+      .zone-sub { display: none; }
+      #joystick-base { width: 96px; height: 96px; }
+      #joystick-knob { width: 40px; height: 40px; margin-left: -20px; margin-top: -20px; }
+      #prompt-pill {
+        bottom: calc(20px + var(--safe-bottom));
+        right: calc(14px + var(--safe-right));
+        left: auto;
+        transform: none;
+        max-width: 54vw;
+      }
+      #minimap-card { top: calc(108px + var(--safe-top)); }
+      #minimap { width: 144px; height: 106px; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <div id="loading">
+    <div class="loader-ring"></div>
+    <div class="loader-text">正在建立 1shot Lounge Bar 12坪 3D 灰模空間 (v2)…</div>
+  </div>
+
+  <div id="error-banner"></div>
+  <div id="poi-layer"></div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="hud-top-left">
+      <div class="zone-pill glass">
+        <div class="zone-badge" id="zone-badge">門</div>
+        <div class="zone-meta">
+          <div class="zone-title" id="zone-title">出入口玄關</div>
+          <div class="zone-sub" id="zone-sub">12坪單一空間・右看L型吧台，左看沙發圓桌</div>
+        </div>
+      </div>
+
+      <div class="nav-group glass" id="nav-group">
+        <button class="nav-btn active" data-spawn="door">門口</button>
+        <button class="nav-btn" data-spawn="front">吧台前</button>
+        <button class="nav-btn" data-spawn="bar">吧台內</button>
+        <button class="nav-btn" data-spawn="sofa">沙發區</button>
+        <button class="nav-btn" id="tools-toggle">工具 ▾</button>
+
+        <div class="tools-menu glass" id="tools-menu">
+          <div class="tool-row">
+            <span>畫面模式</span>
+            <button class="toggle-btn on" id="btn-mode">氛圍灰模</button>
+          </div>
+          <div class="tool-row">
+            <span>碰撞框 (COL_*)</span>
+            <button class="toggle-btn" id="btn-colliders">關閉</button>
+          </div>
+          <div class="tool-row">
+            <span>平面配置圖</span>
+            <button class="toggle-btn on" id="btn-minimap">顯示</button>
+          </div>
+          <div class="tool-row">
+            <span>轉頭拖曳反向</span>
+            <button class="toggle-btn" id="btn-invert">關閉</button>
+          </div>
+          <div class="tool-row">
+            <span>走路微晃動</span>
+            <button class="toggle-btn on" id="btn-bob">開啟</button>
+          </div>
+          <div class="tool-slider-wrap">
+            <div class="tool-row">
+              <span>移動速度</span>
+              <span id="speed-val" style="color:#93c5fd;font-family:monospace;">1.4 m/s</span>
+            </div>
+            <input type="range" id="speed-slider" min="0.8" max="3.2" step="0.1" value="1.4" />
+          </div>
+          <div class="coord-readout" id="coord-readout">X: +3.85 | Z: +1.02 | Y: 1.60</div>
+          <div style="font-size:10px;color:rgba(226,232,244,0.58);text-align:center;">
+            主廳 7.1×5.6m (12.0 坪) + 門斗玄關 0.46 坪
+          </div>
+          <div class="tool-divider"></div>
+          <button class="file-btn amber" id="btn-export-glb">匯出灰模 (.glb) 給 Blender 參考</button>
+          <button class="file-btn" id="btn-load-glb">載入 Blender .glb 模型</button>
+          <input type="file" id="glb-input" accept=".glb,.gltf" style="display:none;" />
+          <button class="tool-btn-secondary" id="btn-reset-scene">還原預設 12坪 灰模</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-pill glass">
+      <span class="status-dot"></span>
+      <span>1shot Lounge Bar ｜ 12坪 L型吧台 v2</span>
+    </div>
+  </div>
+
+  <!-- Floorplan Mini-map (1:1 aligned to user's floorplan image) -->
+  <div id="minimap-card" class="glass">
+    <div class="minimap-head">
+      <span>平面圖 (點擊可移動)</span>
+      <span id="minimap-scale">7.1×5.6m</span>
+    </div>
+    <canvas id="minimap" width="352" height="256"></canvas>
+  </div>
+
+  <!-- Bottom-left virtual joystick -->
+  <div id="joystick-wrap">
+    <div class="joystick-hint">拖曳移動・空白處轉視角</div>
+    <div id="joystick-base">
+      <div id="joystick-dir-dot"></div>
+      <div id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <!-- Bottom-center dynamic prompt -->
+  <div id="prompt-pill" class="glass">
+    <div class="prompt-title" id="prompt-title">出入口玄關（門）</div>
+    <div class="prompt-desc" id="prompt-desc">往左前方進沙發區，往右前方直接進 L 型吧台與酒架區</div>
+  </div>
+
+  <div id="toast" class="glass"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // =========================================================
+    // 0. 12-ping L-Bar Floorplan Constants (1 unit = 1 meter)
+    //    Orientation matches the user's floorplan image 1:1!
+    //      Top    (-Z): L-shaped Bar counter, Bar stools, Back-bar liquor rack
+    //      Bottom (+Z): Sofa banquette & 3 round marble tables
+    //      Left   (-X): Far concrete wall (4x3 Photo Wall + dark staff door)
+    //      Right  (+X): Entrance door vestibule "門" (+Z side) & Rainy street glass (-Z side)
+    //    Entering through "門" (facing -X): RIGHT = L-bar, LEFT = Sofa zone!
+    // =========================================================
+    const EYE_HEIGHT = 1.60;
+    const PLAYER_RADIUS = 0.24;
+    const CEILING_Y = 3.15;
+
+    const MAIN_BOUNDS = { minX: -3.55, maxX: 3.55, minZ: -2.80, maxZ: 2.80 }; // 7.10 x 5.60 = 39.76 m² (12.03 坪)
+    const VEST_BOUNDS = { minX:  3.55, maxX: 4.45, minZ:  0.20, maxZ: 1.90 }; // 0.90 x 1.70 =  1.53 m² ( 0.46 坪)
+    let roomBounds = { minX: MAIN_BOUNDS.minX, maxX: VEST_BOUNDS.maxX, minZ: MAIN_BOUNDS.minZ, maxZ: MAIN_BOUNDS.maxZ };
+
+    const DEFAULT_SPAWNS = {
+      door: {
+        id: 'SPAWN_Door',
+        badge: '門',
+        title: '出入口玄關',
+        sub: '12坪單一空間・右看L型吧台，左看沙發圓桌',
+        pos: new THREE.Vector3(3.85, EYE_HEIGHT, 1.02),
+        yaw: Math.PI / 2 - 0.14,  // Face -X (into room), slightly angled right toward L-bar
+        pitch: -0.02,
+      },
+      front: {
+        id: 'SPAWN_BarFront',
+        badge: '1B',
+        title: '吧台前走道',
+        sub: '中央淨寬 1.34m・右側可直走繞進吧台工作區',
+        pos: new THREE.Vector3(0.10, EYE_HEIGHT, 0.58),
+        yaw: 0.10,                // Face -Z toward L-bar, stools & 1shot neon
+        pitch: 0.02,
+      },
+      bar: {
+        id: 'SPAWN_BarInside',
+        badge: '1C',
+        title: '吧台內工作區',
+        sub: '走道淨寬 1.08m・從吧台視角望向沙發區與大門',
+        pos: new THREE.Vector3(0.25, EYE_HEIGHT, -1.72),
+        yaw: Math.PI + 0.36,      // Face outward (+Z, +X) toward lounge & doorway
+        pitch: -0.03,
+      },
+      sofa: {
+        id: 'SPAWN_Sofa',
+        badge: '4',
+        title: '沙發與照片牆區',
+        sub: '靠牆長沙發・3組圓桌聊天區・盡頭 4×3 黑白照片牆',
+        pos: new THREE.Vector3(-1.10, EYE_HEIGHT, 0.62),
+        yaw: -Math.PI * 0.34,     // Look diagonally across L-bar, rain window & entrance
+        pitch: 0.0,
+      },
+    };
+
+    // Named AABB colliders (COL_* convention for Blender)
+    // Note: COL_Wall_DoorTop & COL_Wall_DoorBot cleanly seal the +X wall outside the doorway opening!
+    const DEFAULT_COLLIDERS = [
+      { id: 'COL_Wall_DoorTop',  minX:  3.55, maxX:  4.60, minZ: -2.95, maxZ:  0.20, h: CEILING_Y, label: '前牆右段', hiddenViz: true },
+      { id: 'COL_Wall_DoorBot',  minX:  3.55, maxX:  4.60, minZ:  1.90, maxZ:  2.95, h: CEILING_Y, label: '前牆左段', hiddenViz: true },
+
+      { id: 'COL_BackLeft_Unit', minX: -3.55, maxX: -2.35, minZ: -2.80, maxZ: -2.25, h: 2.20, label: '後場櫃體' },
+      { id: 'COL_BackBar',       minX: -1.35, maxX:  2.20, minZ: -2.80, maxZ: -2.28, h: 0.90, label: '背牆酒櫃工作台' },
+
+      { id: 'COL_Bar_Main',      minX: -3.55, maxX:  1.50, minZ: -1.20, maxZ: -0.60, h: 1.06, label: 'L型吧台主體' },
+      { id: 'COL_Bar_L_Return',  minX: -3.55, maxX: -2.85, minZ: -1.90, maxZ: -1.20, h: 1.02, label: 'L型吧台轉角' },
+
+      { id: 'COL_RightWall_Win', minX:  3.32, maxX:  3.55, minZ: -2.40, maxZ: -0.25, h: 0.95, label: '雨景窗台' },
+
+      // 6 High Bar Stools
+      { id: 'COL_Stool_1', minX: -2.88, maxX: -2.52, minZ: -0.44, maxZ: -0.08, h: 0.92, label: '高腳椅1' },
+      { id: 'COL_Stool_2', minX: -2.08, maxX: -1.72, minZ: -0.44, maxZ: -0.08, h: 0.92, label: '高腳椅2' },
+      { id: 'COL_Stool_3', minX: -1.28, maxX: -0.92, minZ: -0.44, maxZ: -0.08, h: 0.92, label: '高腳椅3' },
+      { id: 'COL_Stool_4', minX: -0.48, maxX: -0.12, minZ: -0.44, maxZ: -0.08, h: 0.92, label: '高腳椅4' },
+      { id: 'COL_Stool_5', minX:  0.32, maxX:  0.68, minZ: -0.44, maxZ: -0.08, h: 0.92, label: '高腳椅5' },
+      { id: 'COL_Stool_6', minX:  1.05, maxX:  1.41, minZ: -0.44, maxZ: -0.08, h: 0.92, label: '高腳椅6' },
+
+      // Left Lounge Zone (+Z): plush sofa + 3 marble round tables + 3 side lounge chairs
+      { id: 'COL_Sofa_Wall', minX: -3.05, maxX:  2.40, minZ:  2.14, maxZ:  2.80, h: 0.92, label: '靠牆長沙發' },
+      { id: 'COL_Table_1',   minX: -2.36, maxX: -1.64, minZ:  1.26, maxZ:  1.98, h: 0.72, label: '圓桌1' },
+      { id: 'COL_Table_2',   minX: -0.46, maxX:  0.26, minZ:  1.26, maxZ:  1.98, h: 0.72, label: '圓桌2' },
+      { id: 'COL_Table_3',   minX:  1.44, maxX:  2.16, minZ:  1.26, maxZ:  1.98, h: 0.72, label: '圓桌3' },
+      { id: 'COL_Chair_L1',  minX: -3.04, maxX: -2.58, minZ:  1.40, maxZ:  1.86, h: 0.78, label: '沙發單椅' },
+      { id: 'COL_Chair_M1',  minX: -1.26, maxX: -0.82, minZ:  1.40, maxZ:  1.86, h: 0.78, label: '沙發單椅' },
+      { id: 'COL_Chair_R1',  minX:  0.64, maxX:  1.08, minZ:  1.40, maxZ:  1.86, h: 0.78, label: '沙發單椅' },
+    ];
+
+    const DEFAULT_POIS = [
+      { id: 'POI_Boss',       label: '王老闆 (1 吧台區)', tone: 'amber', pos: new THREE.Vector3(-0.35, 1.88, -1.78), action: 'spawn:bar',   note: 'POI_Boss｜L型吧台主調酒位，點此可滑入吧台內視角。' },
+      { id: 'POI_Akai',       label: '阿凱',              tone: 'amber', pos: new THREE.Vector3(-2.15, 1.88, -1.72), action: 'spawn:bar',   note: 'POI_Akai｜吧台轉角副手位，鄰近L型洗槽區。' },
+      { id: 'POI_BarEntry',   label: '走進吧台工作區',    tone: 'amber', pos: new THREE.Vector3( 2.25, 1.25, -0.78), action: 'spawn:bar',   note: '右側缺口淨寬 1.82m，可直接走入吧台後方無須跳轉。' },
+      { id: 'POI_Stools',     label: '2 高腳椅區',        tone: 'blue',  pos: new THREE.Vector3( 0.50, 1.25, -0.26), action: 'spawn:front', note: '6 張高腳椅，沿著冷藍 LED 格柵吧台排列。' },
+      { id: 'POI_Tables',     label: '3 圓桌 / 4 沙發區', tone: 'blue',  pos: new THREE.Vector3(-0.10, 1.22,  1.62), action: 'spawn:sofa',  note: '靠牆長沙發搭配 3 組黑色大理石圓桌與燭杯。' },
+      { id: 'POI_PhotoWall',  label: '5 照片牆 / 互動區', tone: 'blue',  pos: new THREE.Vector3(-3.38, 1.72,  0.80), action: 'info',        note: 'POI_PhotoWall｜盡頭 4×3 黑白相框矩陣（12 幅），保留互動拍照點。' },
+      { id: 'POI_RainWindow', label: '台北街景｜雨景',    tone: 'blue',  pos: new THREE.Vector3( 3.42, 1.65, -1.30), action: 'info',        note: '對應平面圖右上方藍線牆面，暫置為雨夜落地窗／藍光特徵牆（可再確認用途）。' },
+      { id: 'POI_Door',       label: '出入口（門）',      tone: 'blue',  pos: new THREE.Vector3( 4.30, 1.50,  1.05), action: 'spawn:door',  note: 'POI_Door｜右側凹入式門斗玄關，進門無長廊，直接展開 12 坪空間。' },
+    ];
+
+    let activeSpawns = { ...DEFAULT_SPAWNS };
+    let activeColliders = DEFAULT_COLLIDERS.map(c => ({ ...c }));
+    let activePois = DEFAULT_POIS.map(p => ({ ...p, pos: p.pos.clone() }));
+
+    const state = {
+      mode: 'mood',
+      showColliders: false,
+      showMinimap: true,
+      invertLook: false,
+      headBob: true,
+      moveSpeed: 1.4, // Tuned for cozy 12-ping bar strolling pace!
+      playerPos: DEFAULT_SPAWNS.door.pos.clone(),
+      yaw: DEFAULT_SPAWNS.door.yaw,
+      pitch: DEFAULT_SPAWNS.door.pitch,
+      bobPhase: 0,
+      glide: null,
+      currentZoneKey: 'door',
+      isCustomGlb: false,
+    };
+
+    // =========================================================
+    // 1. Renderer, Scene & Camera
+    // =========================================================
+    const canvas = document.getElementById('viewport');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    } catch (err) {
+      showError('無法啟動 WebGL 渲染引擎，請確認瀏覽器支援並開啟硬體加速。');
+      throw err;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090c12);
+    scene.fog = new THREE.FogExp2(0x0c0f16, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.08, 45);
+    camera.rotation.order = 'YXZ';
+    camera.position.copy(state.playerPos);
+    camera.rotation.y = state.yaw;
+    camera.rotation.x = state.pitch;
+
+    const blockoutGroup = new THREE.Group();
+    blockoutGroup.name = 'BLOCKOUT_12PING_LBAR';
+    scene.add(blockoutGroup);
+
+    const customGlbGroup = new THREE.Group();
+    customGlbGroup.name = 'CUSTOM_GLB_ROOT';
+    scene.add(customGlbGroup);
+
+    const colliderVizGroup = new THREE.Group();
+    colliderVizGroup.name = 'COLLIDER_VIZ';
+    colliderVizGroup.visible = false;
+    scene.add(colliderVizGroup);
+
+    // =========================================================
+    // 2. Procedural Textures (Concrete, Grid, Rain, Neon, Art)
+    // =========================================================
+    function makeGridTexture(baseHex, lineHex, subHex, label = false) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = subHex;
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        const p = (i * 512) / 4;
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+      }
+      ctx.strokeStyle = lineHex;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 508, 508);
+      if (label) {
+        ctx.fillStyle = 'rgba(255,255,255,0.32)';
+        ctx.font = 'bold 28px monospace';
+        ctx.fillText('1m', 20, 44);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeConcreteTexture(baseRgb, alpha, rx, ry) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = `rgb(${baseRgb[0]},${baseRgb[1]},${baseRgb[2]})`;
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * 512, y = Math.random() * 512, r = 4 + Math.random() * 24;
+        const v = Math.random() > 0.5 ? 255 : 0;
+        ctx.fillStyle = `rgba(${v},${v},${v},${alpha * Math.random()})`;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(rx, ry);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeRainWindowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      // Dark rainy night blue gradient
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, '#091122');
+      g.addColorStop(0.55, '#10213d');
+      g.addColorStop(1, '#080e1a');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+      // Soft Taipei night bokeh circles
+      const bokeh = ['#60a5fa', '#fbbf24', '#38bdf8', '#f97316', '#93c5fd', '#fde68a'];
+      for (let i = 0; i < 28; i++) {
+        const bx = Math.random() * 512, by = 120 + Math.random() * 360, br = 12 + Math.random() * 34;
+        const rg = ctx.createRadialGradient(bx, by, 1, bx, by, br);
+        const col = bokeh[i % bokeh.length];
+        rg.addColorStop(0, col);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 0.22 + Math.random() * 0.22;
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // Rain streaks
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.30)';
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 110; i++) {
+        const rx = Math.random() * 512, ry = Math.random() * 512, rl = 18 + Math.random() * 48;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + rl); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeNeonSignTexture(text, glowHex) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 256);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'italic 700 138px "Georgia", serif';
+      ctx.shadowColor = glowHex;
+      ctx.shadowBlur = 32;
+      ctx.fillStyle = '#d8efff';
+      ctx.fillText(text, 256, 128);
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(text, 256, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeFramedArtTexture(seed) {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#181a1f'; ctx.fillRect(0, 0, 160, 160);
+      ctx.fillStyle = '#c4bfb2'; ctx.fillRect(10, 10, 140, 140);
+      ctx.fillStyle = '#2a2e36'; ctx.fillRect(26, 26, 108, 108);
+      ctx.fillStyle = seed % 2 === 0 ? '#7c818a' : '#9c998e';
+      if (seed % 3 === 0) { ctx.beginPath(); ctx.arc(80, 74, 28, 0, Math.PI * 2); ctx.fill(); }
+      else if (seed % 3 === 1) { ctx.fillRect(42, 46, 76, 38); ctx.fillStyle = '#505560'; ctx.fillRect(42, 92, 54, 24); }
+      else { ctx.beginPath(); ctx.moveTo(40, 118); ctx.lineTo(78, 46); ctx.lineTo(118, 118); ctx.closePath(); ctx.fill(); }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const floorTexMood = makeConcreteTexture([48, 44, 41], 0.036, 3, 2);
+    const floorTexGrid = makeGridTexture('#6b7280', 'rgba(255,255,255,0.52)', 'rgba(255,255,255,0.18)', true);
+    floorTexGrid.repeat.set(7.1, 5.6);
+
+    const wallTexMood = makeConcreteTexture([60, 59, 61], 0.030, 2, 1);
+    const wallTexGrid = makeGridTexture('#7c828d', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0.12)', false);
+    wallTexGrid.repeat.set(5, 2);
+
+    const rainTex = makeRainWindowTexture();
+
+    const matFloor   = new THREE.MeshStandardMaterial({ map: floorTexMood, roughness: 0.56, metalness: 0.12 });
+    const matWall    = new THREE.MeshStandardMaterial({ map: wallTexMood, roughness: 0.88, metalness: 0.04 });
+    const matCeil    = new THREE.MeshStandardMaterial({ color: 0x1c1e24, roughness: 0.94, metalness: 0.02 });
+    const matBeam    = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.82, metalness: 0.25 });
+    const matSofa    = new THREE.MeshStandardMaterial({ color: 0x2b282d, roughness: 0.72, metalness: 0.05 });
+    const matMarble  = new THREE.MeshStandardMaterial({ color: 0x2f3137, roughness: 0.22, metalness: 0.20 });
+    const matBarTop  = new THREE.MeshStandardMaterial({ color: 0x353942, roughness: 0.20, metalness: 0.25 });
+    const matBarBody = new THREE.MeshStandardMaterial({ color: 0x1d2129, roughness: 0.74, metalness: 0.12 });
+    const matWood    = new THREE.MeshStandardMaterial({ color: 0x4b3421, roughness: 0.60, metalness: 0.06 });
+    const matMetal   = new THREE.MeshStandardMaterial({ color: 0x3d434d, roughness: 0.35, metalness: 0.80 });
+    const matSteel   = new THREE.MeshStandardMaterial({ color: 0x858d99, roughness: 0.28, metalness: 0.85 });
+    const matLedBlue = new THREE.MeshBasicMaterial({ color: 0x5ea8ff });
+    const matLedAmber = new THREE.MeshBasicMaterial({ color: 0xffc169 });
+    const matNpc     = new THREE.MeshStandardMaterial({ color: 0x2d333f, roughness: 0.65, metalness: 0.10 });
+    const matGlassDoor = new THREE.MeshStandardMaterial({
+      color: 0xffd2a1, emissive: 0x804c1e, emissiveIntensity: 0.85,
+      roughness: 0.16, metalness: 0.10, transparent: true, opacity: 0.72,
+    });
+    const matRainGlass = new THREE.MeshBasicMaterial({ map: rainTex });
+
+    const wireEdges = [];
+    function addEdgeLines(mesh) {
+      const line = new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry),
+        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 })
+      );
+      line.visible = false;
+      mesh.add(line);
+      wireEdges.push(line);
+    }
+
+    const moodLights = [];
+    const gridFillLight = new THREE.HemisphereLight(0xe2e8f0, 0x94a3b8, 0.0);
+    scene.add(gridFillLight);
+
+    // =========================================================
+    // 3. Build Exact 12-ping L-Shaped Bar Scene
+    // =========================================================
+    function buildBlockout() {
+      const W = MAIN_BOUNDS.maxX - MAIN_BOUNDS.minX; // 7.10
+      const D = MAIN_BOUNDS.maxZ - MAIN_BOUNDS.minZ; // 5.60
+      const vw = VEST_BOUNDS.maxX - VEST_BOUNDS.minX; // 0.90
+      const vd = VEST_BOUNDS.maxZ - VEST_BOUNDS.minZ; // 1.70
+      const vcx = (VEST_BOUNDS.minX + VEST_BOUNDS.maxX) / 2;
+      const vcz = (VEST_BOUNDS.minZ + VEST_BOUNDS.maxZ) / 2;
+
+      // --- Lighting (Warm sofa + Cool blue L-bar + Amber back-bar + Door glow) ---
+      const hemi = new THREE.HemisphereLight(0xa3b9d9, 0x423326, 1.55);
+      const amb  = new THREE.AmbientLight(0xdfe8f6, 0.48);
+      blockoutGroup.add(hemi, amb);
+      moodLights.push({ light: hemi, mood: 1.55, wire: 0.2 }, { light: amb, mood: 0.48, wire: 0.5 });
+
+      // Cool blue LED wash under horizontal bar counter (-Z side facing +Z)
+      for (const x of [-2.4, -0.8, 0.8]) {
+        const l = new THREE.PointLight(0x4b9eff, 7.2, 5.4, 1.55);
+        l.position.set(x, 0.70, -0.32);
+        blockoutGroup.add(l);
+        moodLights.push({ light: l, mood: 7.2, wire: 0.6 });
+      }
+      // Warm amber liquor rack backlight
+      for (const x of [-0.6, 0.6, 1.6]) {
+        const l = new THREE.PointLight(0xffb45c, 8.2, 6.2, 1.45);
+        l.position.set(x, 1.98, -2.15);
+        blockoutGroup.add(l);
+        moodLights.push({ light: l, mood: 8.2, wire: 0.8 });
+      }
+      // Warm wash on far 4x3 photo wall (-X side)
+      const artLight = new THREE.PointLight(0xffd296, 5.8, 4.8, 1.6);
+      artLight.position.set(-2.65, 2.30, 0.80);
+      blockoutGroup.add(artLight);
+      moodLights.push({ light: artLight, mood: 5.8, wire: 0.4 });
+      // Subtle cool glow from Taipei rain window (+X, -Z)
+      const winLight = new THREE.PointLight(0x5ea8ff, 4.5, 4.8, 1.6);
+      winLight.position.set(3.05, 1.60, -1.30);
+      blockoutGroup.add(winLight);
+      moodLights.push({ light: winLight, mood: 4.5, wire: 0.3 });
+      // Doorway warm welcome spill
+      const doorLight = new THREE.PointLight(0xffc078, 8.0, 5.6, 1.5);
+      doorLight.position.set(3.95, 2.00, 1.05);
+      blockoutGroup.add(doorLight);
+      moodLights.push({ light: doorLight, mood: 8.0, wire: 0.5 });
+
+      // --- Floor & Ceiling (Main Room + Door Vestibule) ---
+      const floorMain = new THREE.Mesh(new THREE.PlaneGeometry(W, D), matFloor);
+      floorMain.rotation.x = -Math.PI / 2;
+      floorMain.name = 'FLOOR_Main';
+      blockoutGroup.add(floorMain);
+
+      const floorVest = new THREE.Mesh(new THREE.PlaneGeometry(vw, vd), matFloor);
+      floorVest.rotation.x = -Math.PI / 2;
+      floorVest.position.set(vcx, 0, vcz);
+      floorVest.name = 'FLOOR_Vestibule';
+      blockoutGroup.add(floorVest);
+
+      const ceilMain = new THREE.Mesh(new THREE.PlaneGeometry(W, D), matCeil);
+      ceilMain.rotation.x = Math.PI / 2;
+      ceilMain.position.y = CEILING_Y;
+      ceilMain.name = 'CEILING_Main';
+      blockoutGroup.add(ceilMain);
+
+      const ceilVest = new THREE.Mesh(new THREE.PlaneGeometry(vw, vd), matCeil);
+      ceilVest.rotation.x = Math.PI / 2;
+      ceilVest.position.set(vcx, 2.65, vcz); // slightly lower entry door header for nice spatial reveal!
+      blockoutGroup.add(ceilVest);
+
+      // Industrial ceiling beams & AC duct silhouette
+      for (const bx of [-2.4, 0.0, 2.4]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, D), matBeam);
+        beam.position.set(bx, CEILING_Y - 0.12, 0);
+        blockoutGroup.add(beam);
+      }
+      const duct = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.26, 0.42), matBeam);
+      duct.position.set(0, CEILING_Y - 0.18, -0.88);
+      blockoutGroup.add(duct);
+
+      // --- Outer Walls ---
+      function makeWall(name, w, h, d, x, y, z) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matWall);
+        m.position.set(x, y, z);
+        m.name = name;
+        blockoutGroup.add(m);
+        addEdgeLines(m);
+        return m;
+      }
+      // Back-bar wall (-Z), Sofa wall (+Z), Far photo wall (-X)
+      makeWall('COL_Wall_BackBar', W, CEILING_Y, 0.16, 0, CEILING_Y / 2, MAIN_BOUNDS.minZ - 0.08);
+      makeWall('COL_Wall_Sofa',    W, CEILING_Y, 0.16, 0, CEILING_Y / 2, MAIN_BOUNDS.maxZ + 0.08);
+      makeWall('COL_Wall_Photo',   0.16, CEILING_Y, D, MAIN_BOUNDS.minX - 0.08, CEILING_Y / 2, 0);
+
+      // Entrance wall (+X) split cleanly around door vestibule opening (z = 0.20 .. 1.90)
+      const topLen = VEST_BOUNDS.minZ - MAIN_BOUNDS.minZ; // 3.00m (-2.80 .. 0.20)
+      makeWall('COL_Wall_EntTop', 0.16, CEILING_Y, topLen, MAIN_BOUNDS.maxX + 0.08, CEILING_Y / 2, MAIN_BOUNDS.minZ + topLen / 2);
+      const botLen = MAIN_BOUNDS.maxZ - VEST_BOUNDS.maxZ; // 0.90m (1.90 .. 2.80)
+      makeWall('COL_Wall_EntBot', 0.16, CEILING_Y, botLen, MAIN_BOUNDS.maxX + 0.08, CEILING_Y / 2, VEST_BOUNDS.maxZ + botLen / 2);
+      // Lintel beam above doorway opening
+      makeWall('WALL_DoorLintel', 0.18, CEILING_Y - 2.65, vd, MAIN_BOUNDS.maxX + 0.08, 2.65 + (CEILING_Y - 2.65) / 2, vcz);
+
+      // Door vestibule enclosure walls
+      makeWall('COL_Vest_Top',  vw + 0.16, 2.65, 0.16, vcx, 1.325, VEST_BOUNDS.minZ - 0.08);
+      makeWall('COL_Vest_Bot',  vw + 0.16, 2.65, 0.16, vcx, 1.325, VEST_BOUNDS.maxZ + 0.08);
+      makeWall('COL_Vest_Back', 0.16, 2.65, vd, VEST_BOUNDS.maxX + 0.08, 1.325, vcz);
+
+      // Architectural pilasters (matching bumps on floorplan!)
+      for (const px of [-2.4, -0.4, 1.6]) {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.26, CEILING_Y, 0.18), matWall);
+        pil.position.set(px, CEILING_Y / 2, MAIN_BOUNDS.maxZ - 0.09);
+        blockoutGroup.add(pil);
+      }
+
+      // --- Door ("門") Visual on Vestibule Back Wall (+X = 4.45) ---
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.35, 1.28), matMetal);
+      doorFrame.position.set(VEST_BOUNDS.maxX - 0.03, 1.175, vcz);
+      blockoutGroup.add(doorFrame);
+      const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 2.18), matGlassDoor);
+      glassPane.position.set(VEST_BOUNDS.maxX - 0.095, 1.14, vcz);
+      glassPane.rotation.y = -Math.PI / 2;
+      blockoutGroup.add(glassPane);
+      const doorMullion = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.22, 0.05), matMetal);
+      doorMullion.position.set(VEST_BOUNDS.maxX - 0.10, 1.14, vcz);
+      blockoutGroup.add(doorMullion);
+
+      // --- Upper-Right Wall Rainy Window ("台北街景｜雨景", matches blue line on floorplan) ---
+      const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.95, 2.20), matMetal);
+      winFrame.position.set(MAIN_BOUNDS.maxX - 0.04, 1.72, -1.32);
+      blockoutGroup.add(winFrame);
+      const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.04, 1.78), matRainGlass);
+      winGlass.position.set(MAIN_BOUNDS.maxX - 0.095, 1.72, -1.32);
+      winGlass.rotation.y = -Math.PI / 2;
+      blockoutGroup.add(winGlass);
+      // Cool blue LED accent along window sill (matching floorplan's thin blue line!)
+      const winLed = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 2.15), matLedBlue);
+      winLed.position.set(MAIN_BOUNDS.maxX - 0.14, 0.80, -1.32);
+      blockoutGroup.add(winLed);
+      const winSill = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.90, 2.20), matBarBody);
+      winSill.position.set(MAIN_BOUNDS.maxX - 0.12, 0.45, -1.32);
+      addEdgeLines(winSill);
+      blockoutGroup.add(winSill);
+
+      // --- Far Wall (-X = -3.55): 4×3 Framed Photo Wall (5 照片牆 / 互動區) + Staff Door ---
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 4; col++) {
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(0.04, 0.34, 0.34),
+            new THREE.MeshStandardMaterial({ map: makeFramedArtTexture(row * 4 + col), roughness: 0.55 })
+          );
+          frame.position.set(MAIN_BOUNDS.minX + 0.03, 2.18 - row * 0.42, 0.18 + col * 0.42);
+          blockoutGroup.add(frame);
+        }
+      }
+      // Subtle recessed dark staff/restroom door beside L-bar end
+      const backDoor = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.15, 0.78), matMetal);
+      backDoor.position.set(MAIN_BOUNDS.minX + 0.03, 1.075, -0.35);
+      blockoutGroup.add(backDoor);
+
+      // --- Back-Left Storage / Prep Pillar (matches dark corner block on floorplan top-left) ---
+      const backLeft = new THREE.Mesh(new THREE.BoxGeometry(1.20, 2.25, 0.55), matBarBody);
+      backLeft.position.set(-2.95, 1.125, -2.525);
+      backLeft.name = 'COL_BackLeft_Unit';
+      addEdgeLines(backLeft);
+      blockoutGroup.add(backLeft);
+
+      // --- Back-Bar Counter & Warm Arched Liquor Shelf along -Z wall ---
+      const backCounter = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.90, 0.52), matSteel);
+      backCounter.position.set(0.425, 0.45, -2.54);
+      backCounter.name = 'COL_BackBar';
+      addEdgeLines(backCounter);
+      blockoutGroup.add(backCounter);
+
+      // Warm backlit liquor display panel
+      const shelfBack = new THREE.Mesh(
+        new THREE.BoxGeometry(2.60, 1.55, 0.06),
+        new THREE.MeshStandardMaterial({
+          color: 0xffd296, emissive: 0xff9d33, emissiveIntensity: 0.72, roughness: 0.55
+        })
+      );
+      shelfBack.position.set(0.40, 1.78, -2.74);
+      blockoutGroup.add(shelfBack);
+
+      for (let i = 0; i < 4; i++) {
+        const y = 1.15 + i * 0.36;
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.038, 0.28), matWood);
+        shelf.position.set(0.40, y, -2.62);
+        blockoutGroup.add(shelf);
+        if (i < 3) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(2.60, 0.02, 0.02), matLedAmber);
+          rail.position.set(0.40, y + 0.31, -2.70);
+          blockoutGroup.add(rail);
+        }
+      }
+      // Side framing arch pilasters for liquor shelf
+      for (const px of [-0.94, 1.74]) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.72, 0.30), matWood);
+        p.position.set(px, 1.78, -2.62);
+        blockoutGroup.add(p);
+      }
+
+      // InstancedMesh Liquor Bottles (fast on iPad!)
+      const bottleGeo = new THREE.CylinderGeometry(0.032, 0.038, 0.25, 7);
+      const bottleMat = new THREE.MeshStandardMaterial({ roughness: 0.22, metalness: 0.16 });
+      const bCount = 64;
+      const bottles = new THREE.InstancedMesh(bottleGeo, bottleMat, bCount);
+      const palette = [0xb45309, 0xd97706, 0x15803d, 0xe2e8f0, 0x991b1b, 0x3b82f6, 0x78350f];
+      const dummy = new THREE.Object3D();
+      const colorTmp = new THREE.Color();
+      let bIdx = 0;
+      for (let row = 0; row < 4; row++) {
+        const y = 1.29 + row * 0.36;
+        for (let col = 0; col < 16; col++) {
+          const x = -0.82 + col * 0.162;
+          const hs = 0.85 + Math.random() * 0.35;
+          dummy.position.set(x, y + (hs - 1) * 0.125, -2.62 + (row % 2) * 0.03);
+          dummy.scale.set(0.92 + Math.random() * 0.2, hs, 0.92 + Math.random() * 0.2);
+          dummy.rotation.set(0, Math.random() * Math.PI, 0);
+          dummy.updateMatrix();
+          bottles.setMatrixAt(bIdx, dummy.matrix);
+          colorTmp.setHex(palette[(row * 5 + col) % palette.length]);
+          bottles.setColorAt(bIdx, colorTmp);
+          bIdx++;
+        }
+      }
+      bottles.instanceMatrix.needsUpdate = true;
+      bottles.instanceColor.needsUpdate = true;
+      bottles.name = 'INSTANCED_Bottles';
+      blockoutGroup.add(bottles);
+
+      // Iconic blue cursive "1shot" Neon Sign on back wall next to shelf
+      const neon1shot = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.30, 0.65),
+        new THREE.MeshBasicMaterial({ map: makeNeonSignTexture('1shot', '#3b82f6'), transparent: true })
+      );
+      neon1shot.position.set(-1.68, 2.08, -2.72);
+      blockoutGroup.add(neon1shot);
+
+      // --- L-Shaped Bar Counter (Main Horizontal Leg + Far-Left Return Wing) ---
+      const barBase = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.99, 0.50), matBarBody);
+      barBase.position.set(-1.025, 0.495, -0.90);
+      barBase.name = 'COL_Bar_Main';
+      addEdgeLines(barBase);
+
+      const barTop = new THREE.Mesh(new THREE.BoxGeometry(5.12, 0.07, 0.64), matBarTop);
+      barTop.position.set(-1.00, 1.025, -0.89);
+      addEdgeLines(barTop);
+
+      // L-return wing along far-left wall (-X)
+      const barReturnBase = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.96, 0.72), matBarBody);
+      barReturnBase.position.set(-3.22, 0.48, -1.55);
+      barReturnBase.name = 'COL_Bar_L_Return';
+      addEdgeLines(barReturnBase);
+      const barReturnTop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.76), matSteel);
+      barReturnTop.position.set(-3.19, 0.99, -1.55);
+      blockoutGroup.add(barBase, barTop, barReturnBase, barReturnTop);
+
+      // Cool blue LED strips under front lip + toe-kick + right entrance side
+      const ledTop = new THREE.Mesh(new THREE.BoxGeometry(5.06, 0.032, 0.032), matLedBlue);
+      ledTop.position.set(-1.02, 0.97, -0.635);
+      const ledToe = new THREE.Mesh(new THREE.BoxGeometry(5.06, 0.028, 0.032), matLedBlue);
+      ledToe.position.set(-1.02, 0.035, -0.645);
+      const ledEnd = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.52), matLedBlue);
+      ledEnd.position.set(1.505, 0.97, -0.90);
+      blockoutGroup.add(ledTop, ledToe, ledEnd);
+
+      // Vertical fluted ribbing along front of main bar (InstancedMesh)
+      const fluteGeo = new THREE.BoxGeometry(0.045, 0.88, 0.028);
+      const fluteCount = 34;
+      const flutes = new THREE.InstancedMesh(fluteGeo, matBarBody, fluteCount);
+      for (let i = 0; i < fluteCount; i++) {
+        dummy.position.set(-3.45 + i * (4.86 / (fluteCount - 1)), 0.495, -0.645);
+        dummy.scale.set(1, 1, 1);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        flutes.setMatrixAt(i, dummy.matrix);
+      }
+      flutes.instanceMatrix.needsUpdate = true;
+      blockoutGroup.add(flutes);
+
+      // Hanging steel wine-glass rack above front bar
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.03, 0.34), matMetal);
+      rack.position.set(-0.35, 2.15, -0.88);
+      blockoutGroup.add(rack);
+      for (const rx of [-1.72, 1.02]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.98, 6), matMetal);
+        rod.position.set(rx, 2.64, -0.88);
+        blockoutGroup.add(rod);
+      }
+
+      // 4 Pendant cylinder lights over L-bar
+      for (const px of [-2.40, -1.00, 0.30, 1.35]) {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.92, 6), matMetal);
+        cord.position.set(px, 2.68, -0.88);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.30, 12), matMetal);
+        shade.position.set(px, 2.20, -0.88);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), matLedAmber);
+        bulb.position.set(px, 2.04, -0.88);
+        const pl = new THREE.PointLight(0xffe0b2, 3.2, 4.4, 1.7);
+        pl.position.set(px, 2.00, -0.88);
+        moodLights.push({ light: pl, mood: 3.2, wire: 0.3 });
+        blockoutGroup.add(cord, shade, bulb, pl);
+      }
+
+      // --- 6 High Bar Stools along Z = -0.26 ---
+      for (const sx of [-2.70, -1.90, -1.10, -0.30, 0.50, 1.23]) {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.065, 0.36), matSofa);
+        seat.position.set(sx, 0.72, -0.26);
+        addEdgeLines(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.065), matSofa);
+        back.position.set(sx, 0.85, -0.11);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.70, 8), matMetal);
+        pole.position.set(sx, 0.35, -0.26);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.014, 6, 14), matMetal);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(sx, 0.27, -0.26);
+        blockoutGroup.add(seat, back, pole, ring);
+      }
+
+      // --- Left Lounge Seating (+Z): Wall Banquette Sofa + 3 Round Marble Tables + Side Armchairs ---
+      const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(5.45, 0.42, 0.62), matSofa);
+      sofaSeat.position.set(-0.325, 0.21, 2.48);
+      sofaSeat.name = 'COL_Sofa_Wall';
+      addEdgeLines(sofaSeat);
+      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(5.45, 0.90, 0.18), matSofa);
+      sofaBack.position.set(-0.325, 0.48, 2.71);
+      addEdgeLines(sofaBack);
+      blockoutGroup.add(sofaSeat, sofaBack);
+      // Tufted cushion stitch seams
+      for (let i = 0; i < 11; i++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.44, 0.03), matBarBody);
+        rib.position.set(-2.80 + i * 0.495, 0.66, 2.61);
+        blockoutGroup.add(rib);
+      }
+
+      const tableXs = [-2.00, -0.10, 1.80];
+      tableXs.forEach((tx, idx) => {
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 24), matMarble);
+        top.position.set(tx, 0.70, 1.62);
+        top.name = `COL_Table_${idx + 1}`;
+        addEdgeLines(top);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.68, 10), matMetal);
+        leg.position.set(tx, 0.34, 1.62);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.025, 16), matMetal);
+        base.position.set(tx, 0.012, 1.62);
+        const candle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.036, 0.08, 10),
+          new THREE.MeshBasicMaterial({ color: 0xffcf7a })
+        );
+        candle.position.set(tx, 0.76, 1.62);
+        const cl = new THREE.PointLight(0xffa94d, 2.5, 3.6, 1.75);
+        cl.position.set(tx, 0.90, 1.62);
+        moodLights.push({ light: cl, mood: 2.5, wire: 0.2 });
+        blockoutGroup.add(top, leg, base, candle, cl);
+      });
+
+      // 3 Compact lounge side armchairs facing the round tables (matching floorplan clusters)
+      for (const cx of [-2.81, -1.04, 0.86]) {
+        const cs = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.40, 0.46), matSofa);
+        cs.position.set(cx, 0.20, 1.63);
+        addEdgeLines(cs);
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.38, 0.46), matSofa);
+        cb.position.set(cx - 0.185, 0.54, 1.63);
+        addEdgeLines(cb);
+        blockoutGroup.add(cs, cb);
+      }
+
+      // --- Bartender NPC Silhouettes inside the L-Bar ---
+      function makeNpc(name, x, z, ringHex) {
+        const g = new THREE.Group();
+        g.name = name;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 1.12, 12), matNpc);
+        body.position.y = 0.56;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10), matNpc);
+        head.position.y = 1.32;
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.175, 0.013, 8, 18),
+          new THREE.MeshBasicMaterial({ color: ringHex })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 1.14;
+        g.add(body, head, ring);
+        g.position.set(x, 0, z);
+        blockoutGroup.add(g);
+      }
+      makeNpc('POI_Boss_Mesh', -0.35, -1.78, 0xfbbf24);
+      makeNpc('POI_Akai_Mesh', -2.15, -1.72, 0x60a5fa);
+    }
+
+    function rebuildColliderViz() {
+      while (colliderVizGroup.children.length > 0) {
+        const ch = colliderVizGroup.children[0];
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+        colliderVizGroup.remove(ch);
+      }
+      activeColliders.forEach((c) => {
+        if (c.hiddenViz) return;
+        const w = c.maxX - c.minX, d = c.maxZ - c.minZ, h = c.h || 1.2;
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mesh = new THREE.Mesh(
+          geo,
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, depthWrite: false })
+        );
+        mesh.position.set((c.minX + c.maxX) / 2, h / 2, (c.minZ + c.maxZ) / 2);
+        mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x7dd3fc })));
+        colliderVizGroup.add(mesh);
+      });
+    }
+
+    buildBlockout();
+    rebuildColliderViz();
+
+    // =========================================================
+    // 4. Visual Mode Toggle (Mood vs 1m Scale Grid)
+    // =========================================================
+    function applyVisualMode(mode) {
+      state.mode = mode;
+      const isWire = mode === 'wire';
+      matFloor.map = isWire ? floorTexGrid : floorTexMood;
+      matFloor.roughness = isWire ? 0.92 : 0.56;
+      matFloor.needsUpdate = true;
+      matWall.map = isWire ? wallTexGrid : wallTexMood;
+      matWall.needsUpdate = true;
+      scene.background.setHex(isWire ? 0x333b48 : 0x090c12);
+      scene.fog.density = isWire ? 0.008 : 0.045;
+      gridFillLight.intensity = isWire ? 2.4 : 0.0;
+      moodLights.forEach(({ light, mood, wire }) => { light.intensity = isWire ? wire : mood; });
+      wireEdges.forEach((line) => { line.visible = isWire; });
+      document.getElementById('btn-mode').textContent = isWire ? '尺度網格' : '氛圍灰模';
+    }
+
+    // =========================================================
+    // 5. Smooth Circle-vs-AABB Collision (L-Room + Door Alcove)
+    // =========================================================
+    function resolveCollisions(pos) {
+      pos.x = Math.max(roomBounds.minX + PLAYER_RADIUS, Math.min(roomBounds.maxX - PLAYER_RADIUS, pos.x));
+      pos.z = Math.max(roomBounds.minZ + PLAYER_RADIUS, Math.min(roomBounds.maxZ - PLAYER_RADIUS, pos.z));
+
+      for (let pass = 0; pass < 3; pass++) {
+        for (const c of activeColliders) {
+          const cx = Math.max(c.minX, Math.min(pos.x, c.maxX));
+          const cz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+          const dx = pos.x - cx, dz = pos.z - cz;
+          const dSq = dx * dx + dz * dz;
+          if (dSq === 0) {
+            const dl = pos.x - c.minX, dr = c.maxX - pos.x, dt = pos.z - c.minZ, db = c.maxZ - pos.z;
+            const m = Math.min(dl, dr, dt, db);
+            if (m === dl) pos.x = c.minX - PLAYER_RADIUS;
+            else if (m === dr) pos.x = c.maxX + PLAYER_RADIUS;
+            else if (m === dt) pos.z = c.minZ - PLAYER_RADIUS;
+            else pos.z = c.maxZ + PLAYER_RADIUS;
+          } else if (dSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+            const dist = Math.sqrt(dSq);
+            const push = PLAYER_RADIUS - dist;
+            pos.x += (dx / dist) * push;
+            pos.z += (dz / dist) * push;
+          }
+        }
+      }
+    }
+
+    function isPointFree(x, z) {
+      if (x < roomBounds.minX + PLAYER_RADIUS || x > roomBounds.maxX - PLAYER_RADIUS) return false;
+      if (z < roomBounds.minZ + PLAYER_RADIUS || z > roomBounds.maxZ - PLAYER_RADIUS) return false;
+      for (const c of activeColliders) {
+        const cx = Math.max(c.minX, Math.min(x, c.maxX));
+        const cz = Math.max(c.minZ, Math.min(z, c.maxZ));
+        if ((x - cx) ** 2 + (z - cz) ** 2 < PLAYER_RADIUS * PLAYER_RADIUS) return false;
+      }
+      return true;
+    }
+
+    // =========================================================
+    // 6. Controls: Multi-touch Joystick + Drag Look + WASD
+    // =========================================================
+    const joyBase = document.getElementById('joystick-base');
+    const joyKnob = document.getElementById('joystick-knob');
+    const joyInput = { x: 0, y: 0 };
+    let joyPointerId = null;
+    const JOY_MAX_R = 36;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      let dx = clientX - (rect.left + rect.width / 2);
+      let dy = clientY - (rect.top + rect.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_MAX_R) { dx = (dx / dist) * JOY_MAX_R; dy = (dy / dist) * JOY_MAX_R; }
+      joyKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      const nx = dx / JOY_MAX_R, ny = dy / JOY_MAX_R;
+      if (Math.hypot(nx, ny) < 0.09) { joyInput.x = 0; joyInput.y = 0; }
+      else { joyInput.x = nx; joyInput.y = ny; }
+    }
+    function resetJoystick() {
+      joyPointerId = null; joyInput.x = 0; joyInput.y = 0;
+      joyKnob.classList.remove('dragging');
+      joyKnob.style.transform = 'translate3d(0px, 0px, 0)';
+    }
+    joyBase.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      joyPointerId = e.pointerId; joyKnob.classList.add('dragging'); state.glide = null;
+      try { joyBase.setPointerCapture(e.pointerId); } catch (_) {}
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointermove', (e) => { if (e.pointerId === joyPointerId) { e.preventDefault(); updateJoystick(e.clientX, e.clientY); } });
+    joyBase.addEventListener('pointerup', (e) => { if (e.pointerId === joyPointerId) resetJoystick(); });
+    joyBase.addEventListener('pointercancel', (e) => { if (e.pointerId === joyPointerId) resetJoystick(); });
+    joyBase.addEventListener('lostpointercapture', resetJoystick);
+
+    let lookPointerId = null, lastLookX = 0, lastLookY = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (lookPointerId !== null) return;
+      lookPointerId = e.pointerId; lastLookX = e.clientX; lastLookY = e.clientY; state.glide = null;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      closeToolsMenu();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== lookPointerId) return;
+      const dx = e.clientX - lastLookX, dy = e.clientY - lastLookY;
+      lastLookX = e.clientX; lastLookY = e.clientY;
+      const dir = state.invertLook ? -1 : 1;
+      const sens = e.pointerType === 'touch' ? 0.0052 : 0.0040;
+      state.yaw -= dx * sens * dir;
+      state.pitch = Math.max(-1.05, Math.min(1.05, state.pitch - dy * sens * dir));
+    });
+    canvas.addEventListener('pointerup', (e) => { if (e.pointerId === lookPointerId) lookPointerId = null; });
+    canvas.addEventListener('pointercancel', (e) => { if (e.pointerId === lookPointerId) lookPointerId = null; });
+    canvas.addEventListener('lostpointercapture', () => { lookPointerId = null; });
+
+    const keys = new Set();
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','e','shift'].includes(k)) {
+        keys.add(k); state.glide = null;
+      }
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => { keys.clear(); resetJoystick(); lookPointerId = null; });
+
+    // =========================================================
+    // 7. Glide & Zone Auto-detection
+    // =========================================================
+    function shortestAngleDelta(from, to) {
+      let d = (to - from) % (Math.PI * 2);
+      if (d > Math.PI) d -= Math.PI * 2;
+      if (d < -Math.PI) d += Math.PI * 2;
+      return d;
+    }
+
+    function glideToSpawn(key) {
+      const s = activeSpawns[key];
+      if (!s) return;
+      state.glide = {
+        fromPos: state.playerPos.clone(), toPos: s.pos.clone(),
+        fromYaw: state.yaw, toYaw: state.yaw + shortestAngleDelta(state.yaw, s.yaw),
+        fromPitch: state.pitch, toPitch: s.pitch, t: 0, dur: 0.65,
+      };
+      updateActiveNavButton(key);
+    }
+
+    function glideToPoint(x, z) {
+      const dx = x - state.playerPos.x, dz = z - state.playerPos.z;
+      const dist = Math.hypot(dx, dz);
+      const targetYaw = dist > 0.2 ? Math.atan2(-dx, -dz) : state.yaw;
+      state.glide = {
+        fromPos: state.playerPos.clone(), toPos: new THREE.Vector3(x, EYE_HEIGHT, z),
+        fromYaw: state.yaw, toYaw: state.yaw + shortestAngleDelta(state.yaw, targetYaw),
+        fromPitch: state.pitch, toPitch: -0.02, t: 0, dur: Math.min(0.85, Math.max(0.45, dist * 0.22)),
+      };
+    }
+
+    function updateActiveNavButton(key) {
+      document.querySelectorAll('.nav-btn[data-spawn]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.spawn === key);
+      });
+    }
+
+    function detectCurrentZone() {
+      const p = state.playerPos;
+      let key = 'front';
+      if (p.x > 3.15 && p.z > 0.05 && p.z < 2.05) key = 'door';
+      else if (p.z < -1.15 && p.x < 2.65) key = 'bar';
+      else if (p.x < -0.55 && p.z > 0.35) key = 'sofa';
+      else key = 'front';
+
+      if (key !== state.currentZoneKey && activeSpawns[key]) {
+        state.currentZoneKey = key;
+        const s = activeSpawns[key];
+        document.getElementById('zone-badge').textContent = s.badge;
+        document.getElementById('zone-title').textContent = s.title;
+        document.getElementById('zone-sub').textContent = s.sub;
+        updateActiveNavButton(key);
+      }
+    }
+
+    function updatePromptPill() {
+      const titleEl = document.getElementById('prompt-title');
+      const descEl = document.getElementById('prompt-desc');
+      const p = state.playerPos;
+      const dDoor = Math.hypot(p.x - 4.10, p.z - 1.05);
+      const dEntry = Math.hypot(p.x - 2.25, p.z + 0.78);
+      const dBoss = Math.hypot(p.x + 0.35, p.z + 1.78);
+      const dPhoto = Math.hypot(p.x + 3.30, p.z - 0.80);
+
+      if (dBoss < 1.55) {
+        titleEl.textContent = '王老闆 (POI_Boss)';
+        descEl.textContent = `距離 ${dBoss.toFixed(1)}m・階段二可在吧台內接入對話與點酒系統`;
+      } else if (dEntry < 1.25 && state.currentZoneKey !== 'bar') {
+        titleEl.textContent = '吧台工作區入口（寬 1.82m）';
+        descEl.textContent = '直接往前就能繞進 L 型吧台內，完全不用跳轉';
+      } else if (dPhoto < 1.45) {
+        titleEl.textContent = '5 照片牆 / 互動區';
+        descEl.textContent = '4×3 黑白相框矩陣（12 幅），預留玩家留言或拍照互動';
+      } else if (dDoor < 1.1) {
+        titleEl.textContent = '出入口玄關（門）';
+        descEl.textContent = '往右看 L 型吧台與酒架・往左看沙發圓桌區';
+      } else {
+        titleEl.textContent = '12 坪單一空間自由移動';
+        descEl.textContent = '左下搖桿 / WASD 散步・空白處拖曳轉視角・點右上平面圖瞬移';
+      }
+    }
+
+    // =========================================================
+    // 8. Floating 3D-Projected POI Tags
+    // =========================================================
+    const poiLayer = document.getElementById('poi-layer');
+    let poiElements = [];
+
+    function rebuildPoiTags() {
+      poiLayer.innerHTML = '';
+      poiElements = activePois.map((poi) => {
+        const btn = document.createElement('button');
+        btn.className = 'poi-tag';
+        btn.innerHTML = `<span class="poi-dot ${poi.tone || 'blue'}"></span><span>${poi.label}</span>`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (poi.action && poi.action.startsWith('spawn:')) glideToSpawn(poi.action.split(':')[1]);
+          showToast(poi.note || poi.id);
+        });
+        poiLayer.appendChild(btn);
+        return { poi, el: btn };
+      });
+    }
+    rebuildPoiTags();
+
+    const projVec = new THREE.Vector3();
+    function updatePoiPositions() {
+      const w = window.innerWidth, h = window.innerHeight;
+      for (const { poi, el } of poiElements) {
+        projVec.copy(poi.pos).project(camera);
+        const dist = camera.position.distanceTo(poi.pos);
+        const visible = projVec.z >= -1 && projVec.z <= 1 && Math.abs(projVec.x) < 1.04 && Math.abs(projVec.y) < 1.04 && dist > 0.7 && dist < 9.5;
+        if (visible) {
+          el.style.display = 'flex';
+          el.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
+          el.style.top = `${(-projVec.y * 0.5 + 0.5) * h}px`;
+          el.style.opacity = dist > 6.8 ? String(Math.max(0.28, 1 - (dist - 6.8) / 2.7)) : '1';
+        } else {
+          el.style.display = 'none';
+        }
+      }
+    }
+
+    // =========================================================
+    // 9. Floorplan Mini-map (1:1 match to user's drawing!)
+    //    Top = L-Bar (-Z), Bottom = Sofa (+Z), Left = PhotoWall (-X), Right = "門" (+X)
+    // =========================================================
+    const minimapCanvas = document.getElementById('minimap');
+    const mmCtx = minimapCanvas.getContext('2d');
+
+    function worldToMap(x, z) {
+      const pad = 16;
+      const w = minimapCanvas.width - pad * 2;
+      const h = minimapCanvas.height - pad * 2;
+      const nx = (x - roomBounds.minX) / (roomBounds.maxX - roomBounds.minX);
+      const nz = (z - roomBounds.minZ) / (roomBounds.maxZ - roomBounds.minZ);
+      return [pad + nx * w, pad + nz * h];
+    }
+
+    function mapToWorld(mx, mz) {
+      const rect = minimapCanvas.getBoundingClientRect();
+      const sx = (mx / rect.width) * minimapCanvas.width;
+      const sy = (mz / rect.height) * minimapCanvas.height;
+      const pad = 16;
+      const nx = (sx - pad) / (minimapCanvas.width - pad * 2);
+      const nz = (sy - pad) / (minimapCanvas.height - pad * 2);
+      return [
+        roomBounds.minX + nx * (roomBounds.maxX - roomBounds.minX),
+        roomBounds.minZ + nz * (roomBounds.maxZ - roomBounds.minZ),
+      ];
+    }
+
+    minimapCanvas.addEventListener('click', (e) => {
+      const rect = minimapCanvas.getBoundingClientRect();
+      const [wx, wz] = mapToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      if (isPointFree(wx, wz)) glideToPoint(wx, wz);
+      else showToast('該位置有障礙物或牆面碰撞範圍');
+    });
+
+    function drawMinimap() {
+      if (!state.showMinimap) return;
+      mmCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+
+      if (!state.isCustomGlb) {
+        // Main room rect
+        const [mx0, mz0] = worldToMap(MAIN_BOUNDS.minX, MAIN_BOUNDS.minZ);
+        const [mx1, mz1] = worldToMap(MAIN_BOUNDS.maxX, MAIN_BOUNDS.maxZ);
+        mmCtx.fillStyle = 'rgba(26, 33, 46, 0.78)';
+        mmCtx.fillRect(mx0, mz0, mx1 - mx0, mz1 - mz0);
+        // Vestibule alcove rect on the right
+        const [vx0, vz0] = worldToMap(VEST_BOUNDS.minX, VEST_BOUNDS.minZ);
+        const [vx1, vz1] = worldToMap(VEST_BOUNDS.maxX, VEST_BOUNDS.maxZ);
+        mmCtx.fillRect(vx0 - 2, vz0, vx1 - vx0 + 2, vz1 - vz0);
+
+        mmCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+        mmCtx.lineWidth = 2.5;
+        mmCtx.strokeRect(mx0, mz0, mx1 - mx0, mz1 - mz0);
+        mmCtx.strokeRect(vx0, vz0, vx1 - vx0, vz1 - vz0);
+        // Open seam between main room & vestibule
+        mmCtx.strokeStyle = 'rgba(26, 33, 46, 0.98)';
+        mmCtx.lineWidth = 4;
+        mmCtx.beginPath(); mmCtx.moveTo(vx0, vz0 + 2); mmCtx.lineTo(vx0, vz1 - 2); mmCtx.stroke();
+
+        // Blue rain-window highlight line on upper-right wall
+        const [wx, wy0] = worldToMap(MAIN_BOUNDS.maxX, -2.40);
+        const [, wy1] = worldToMap(MAIN_BOUNDS.maxX, -0.25);
+        mmCtx.strokeStyle = '#60a5fa';
+        mmCtx.lineWidth = 5;
+        mmCtx.beginPath(); mmCtx.moveTo(wx, wy0); mmCtx.lineTo(wx, wy1); mmCtx.stroke();
+
+        // "門" label on right alcove
+        const [dx, dz0] = worldToMap(VEST_BOUNDS.maxX, VEST_BOUNDS.minZ + 0.25);
+        const [, dz1] = worldToMap(VEST_BOUNDS.maxX, VEST_BOUNDS.maxZ - 0.25);
+        mmCtx.strokeStyle = '#fbbf24';
+        mmCtx.lineWidth = 5;
+        mmCtx.beginPath(); mmCtx.moveTo(dx, dz0); mmCtx.lineTo(dx, dz1); mmCtx.stroke();
+        mmCtx.fillStyle = '#fde68a';
+        mmCtx.font = 'bold 20px sans-serif';
+        mmCtx.fillText('門', dx - 28, (dz0 + dz1) / 2 + 7);
+      } else {
+        const [fx0, fz0] = worldToMap(roomBounds.minX, roomBounds.minZ);
+        const [fx1, fz1] = worldToMap(roomBounds.maxX, roomBounds.maxZ);
+        mmCtx.fillStyle = 'rgba(26, 33, 46, 0.78)';
+        mmCtx.fillRect(fx0, fz0, fx1 - fx0, fz1 - fz0);
+        mmCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+        mmCtx.lineWidth = 2;
+        mmCtx.strokeRect(fx0, fz0, fx1 - fx0, fz1 - fz0);
+      }
+
+      // Draw colliders
+      activeColliders.forEach((c) => {
+        if (c.hiddenViz) return;
+        const [x0, z0] = worldToMap(c.minX, c.minZ);
+        const [x1, z1] = worldToMap(c.maxX, c.maxZ);
+        mmCtx.fillStyle = c.id.includes('Bar_')
+          ? 'rgba(59, 130, 246, 0.58)'
+          : state.showColliders
+            ? 'rgba(56, 189, 248, 0.42)'
+            : 'rgba(148, 163, 184, 0.36)';
+        mmCtx.fillRect(x0, z0, x1 - x0, z1 - z0);
+        if (state.showColliders) {
+          mmCtx.strokeStyle = '#7dd3fc'; mmCtx.lineWidth = 1.5;
+          mmCtx.strokeRect(x0, z0, x1 - x0, z1 - z0);
+        }
+      });
+
+      // Player view cone + marker
+      const [px, pz] = worldToMap(state.playerPos.x, state.playerPos.z);
+      const dirAngle = Math.atan2(-Math.cos(state.yaw), -Math.sin(state.yaw));
+      mmCtx.fillStyle = 'rgba(96, 165, 250, 0.30)';
+      mmCtx.beginPath();
+      mmCtx.moveTo(px, pz);
+      mmCtx.arc(px, pz, 42, dirAngle - 0.55, dirAngle + 0.55);
+      mmCtx.closePath();
+      mmCtx.fill();
+
+      mmCtx.fillStyle = '#ffffff';
+      mmCtx.strokeStyle = '#2563eb';
+      mmCtx.lineWidth = 3;
+      mmCtx.beginPath();
+      mmCtx.arc(px, pz, 7, 0, Math.PI * 2);
+      mmCtx.fill();
+      mmCtx.stroke();
+    }
+
+    // =========================================================
+    // 10. Blender Bridge: Export .glb Reference & Load Custom .glb
+    // =========================================================
+    async function exportBlockoutGlb() {
+      showToast('正在匯出 12坪 灰模 (.glb) 參考檔…');
+      try {
+        const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+        const exporter = new GLTFExporter();
+        const exportGroup = blockoutGroup.clone(true);
+        // Strip lights for clean Blender geometry import
+        const toRemove = [];
+        exportGroup.traverse((o) => { if (o.isLight) toRemove.push(o); });
+        toRemove.forEach((o) => o.parent && o.parent.remove(o));
+
+        exporter.parse(
+          exportGroup,
+          (result) => {
+            const blob = new Blob([result], { type: 'model/gltf-binary' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '1shot-12ping-blockout-ref.glb';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            showToast('已匯出 1shot-12ping-blockout-ref.glb（可直接匯入 Blender 當比例基準）');
+          },
+          (err) => {
+            console.error(err);
+            showToast('匯出失敗：' + (err.message || '未知錯誤'));
+          },
+          { binary: true }
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('無法載入 GLTFExporter：' + (err.message || '請確認網路連線'));
+      }
+    }
+
+    async function loadUserGlb(file) {
+      showToast('正在載入 .glb 模型…');
+      try {
+        const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([
+          import('three/addons/loaders/GLTFLoader.js'),
+          import('three/addons/loaders/DRACOLoader.js'),
+        ]);
+        const loader = new GLTFLoader();
+        const draco = new DRACOLoader();
+        draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
+        loader.setDRACOLoader(draco);
+
+        const url = URL.createObjectURL(file);
+        const gltf = await loader.loadAsync(url);
+        URL.revokeObjectURL(url);
+
+        while (customGlbGroup.children.length > 0) customGlbGroup.remove(customGlbGroup.children[0]);
+        customGlbGroup.add(gltf.scene);
+        blockoutGroup.visible = false;
+        state.isCustomGlb = true;
+
+        const newColliders = [];
+        const newPois = [];
+        const box = new THREE.Box3();
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((obj) => {
+          if (!obj.name) return;
+          if (obj.name.startsWith('COL_') && obj.isMesh) {
+            box.setFromObject(obj);
+            newColliders.push({ id: obj.name, minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z, h: Math.max(0.5, box.max.y - box.min.y), label: obj.name });
+            obj.visible = false;
+          } else if (obj.name.startsWith('POI_')) {
+            const p = new THREE.Vector3(); obj.getWorldPosition(p);
+            newPois.push({ id: obj.name, label: obj.name.replace('POI_', ''), tone: 'amber', pos: p, note: `自訂節點 ${obj.name}` });
+          } else if (obj.name.startsWith('SPAWN_')) {
+            const p = new THREE.Vector3(); obj.getWorldPosition(p);
+            state.playerPos.set(p.x, EYE_HEIGHT, p.z);
+          }
+        });
+        const totalBox = new THREE.Box3().setFromObject(gltf.scene);
+        if (isFinite(totalBox.min.x)) {
+          roomBounds = { minX: totalBox.min.x, maxX: totalBox.max.x, minZ: totalBox.min.z, maxZ: totalBox.max.z };
+          document.getElementById('minimap-scale').textContent =
+            `${(roomBounds.maxX - roomBounds.minX).toFixed(1)}×${(roomBounds.maxZ - roomBounds.minZ).toFixed(1)}m`;
+        }
+        if (newColliders.length > 0) activeColliders = newColliders;
+        if (newPois.length > 0) { activePois = newPois; rebuildPoiTags(); }
+        rebuildColliderViz();
+
+        let hasLight = false;
+        gltf.scene.traverse((o) => { if (o.isLight) hasLight = true; });
+        if (!hasLight) customGlbGroup.add(new THREE.HemisphereLight(0xffffff, 0x3b3b44, 1.8));
+        showToast(`已載入 ${file.name}｜自動識別 ${newColliders.length} 個碰撞框、${newPois.length} 個互動點`);
+      } catch (err) {
+        console.error(err);
+        showToast(`載入失敗：${err.message || '請確認為有效 .glb 檔案'}`);
+      }
+    }
+
+    function resetToDefaultBlockout() {
+      while (customGlbGroup.children.length > 0) customGlbGroup.remove(customGlbGroup.children[0]);
+      blockoutGroup.visible = true;
+      state.isCustomGlb = false;
+      roomBounds = { minX: MAIN_BOUNDS.minX, maxX: VEST_BOUNDS.maxX, minZ: MAIN_BOUNDS.minZ, maxZ: MAIN_BOUNDS.maxZ };
+      document.getElementById('minimap-scale').textContent = '7.1×5.6m';
+      activeColliders = DEFAULT_COLLIDERS.map(c => ({ ...c }));
+      activePois = DEFAULT_POIS.map(p => ({ ...p, pos: p.pos.clone() }));
+      activeSpawns = { ...DEFAULT_SPAWNS };
+      rebuildColliderViz();
+      rebuildPoiTags();
+      glideToSpawn('door');
+      showToast('已還原預設 12坪 L型吧台灰模');
+    }
+
+    // =========================================================
+    // 11. UI Event Wiring
+    // =========================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+    }
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    document.querySelectorAll('.nav-btn[data-spawn]').forEach((btn) => {
+      btn.addEventListener('click', () => { closeToolsMenu(); glideToSpawn(btn.dataset.spawn); });
+    });
+    const toolsToggle = document.getElementById('tools-toggle');
+    const toolsMenu = document.getElementById('tools-menu');
+    function closeToolsMenu() { toolsMenu.classList.remove('open'); }
+    toolsToggle.addEventListener('click', (e) => { e.stopPropagation(); toolsMenu.classList.toggle('open'); });
+    document.addEventListener('click', (e) => { if (!toolsMenu.contains(e.target) && e.target !== toolsToggle) closeToolsMenu(); });
+
+    document.getElementById('btn-mode').addEventListener('click', () => applyVisualMode(state.mode === 'mood' ? 'wire' : 'mood'));
+    document.getElementById('btn-colliders').addEventListener('click', (e) => {
+      state.showColliders = !state.showColliders;
+      colliderVizGroup.visible = state.showColliders;
+      e.target.textContent = state.showColliders ? '顯示' : '關閉';
+      e.target.classList.toggle('on', state.showColliders);
+    });
+    document.getElementById('btn-minimap').addEventListener('click', (e) => {
+      state.showMinimap = !state.showMinimap;
+      document.getElementById('minimap-card').classList.toggle('hidden', !state.showMinimap);
+      e.target.textContent = state.showMinimap ? '顯示' : '隱藏';
+      e.target.classList.toggle('on', state.showMinimap);
+    });
+    document.getElementById('btn-invert').addEventListener('click', (e) => {
+      state.invertLook = !state.invertLook;
+      e.target.textContent = state.invertLook ? '開啟' : '關閉';
+      e.target.classList.toggle('on', state.invertLook);
+    });
+    document.getElementById('btn-bob').addEventListener('click', (e) => {
+      state.headBob = !state.headBob;
+      e.target.textContent = state.headBob ? '開啟' : '關閉';
+      e.target.classList.toggle('on', state.headBob);
+    });
+    document.getElementById('speed-slider').addEventListener('input', (e) => {
+      state.moveSpeed = parseFloat(e.target.value);
+      document.getElementById('speed-val').textContent = `${state.moveSpeed.toFixed(1)} m/s`;
+    });
+
+    document.getElementById('btn-export-glb').addEventListener('click', () => { closeToolsMenu(); exportBlockoutGlb(); });
+    const glbInput = document.getElementById('glb-input');
+    document.getElementById('btn-load-glb').addEventListener('click', () => glbInput.click());
+    glbInput.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) { loadUserGlb(f); closeToolsMenu(); }
+      glbInput.value = '';
+    });
+    document.getElementById('btn-reset-scene').addEventListener('click', () => { resetToDefaultBlockout(); closeToolsMenu(); });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================
+    // 12. Animation Loop (with subtle rain offset!)
+    // =========================================================
+    const coordEl = document.getElementById('coord-readout');
+    let lastTime = performance.now();
+    let frameTick = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Subtle animated rain streak scrolling on right window
+      rainTex.offset.y = (rainTex.offset.y + dt * 0.22) % 1;
+
+      if (state.glide) {
+        state.glide.t += dt;
+        const raw = Math.min(1, state.glide.t / state.glide.dur);
+        const ease = 1 - Math.pow(1 - raw, 3);
+        state.playerPos.lerpVectors(state.glide.fromPos, state.glide.toPos, ease);
+        state.yaw = state.glide.fromYaw + (state.glide.toYaw - state.glide.fromYaw) * ease;
+        state.pitch = state.glide.fromPitch + (state.glide.toPitch - state.glide.fromPitch) * ease;
+        if (raw >= 1) state.glide = null;
+      } else {
+        let moveX = joyInput.x;
+        let moveForward = -joyInput.y;
+        if (keys.has('w') || keys.has('arrowup')) moveForward += 1;
+        if (keys.has('s') || keys.has('arrowdown')) moveForward -= 1;
+        if (keys.has('d') || keys.has('arrowright')) moveX += 1;
+        if (keys.has('a') || keys.has('arrowleft')) moveX -= 1;
+        if (keys.has('q')) state.yaw += 1.6 * dt;
+        if (keys.has('e')) state.yaw -= 1.6 * dt;
+
+        const len = Math.hypot(moveX, moveForward);
+        const speedMul = keys.has('shift') ? 1.55 : 1.0;
+        let moving = false;
+
+        if (len > 0.01) {
+          moving = true;
+          const clamped = Math.min(1, len);
+          const nx = (moveX / len) * clamped;
+          const nf = (moveForward / len) * clamped;
+          const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
+          const stepDist = state.moveSpeed * speedMul * dt;
+          state.playerPos.x += (-sinY * nf + cosY * nx) * stepDist;
+          state.playerPos.z += (-cosY * nf - sinY * nx) * stepDist;
+          resolveCollisions(state.playerPos);
+        }
+
+        if (moving && state.headBob) {
+          state.bobPhase += dt * 8.2 * (speedMul > 1 ? 1.25 : 1);
+          state.playerPos.y = EYE_HEIGHT + Math.sin(state.bobPhase) * 0.018;
+        } else {
+          state.playerPos.y += (EYE_HEIGHT - state.playerPos.y) * Math.min(1, dt * 10);
+        }
+      }
+
+      camera.position.copy(state.playerPos);
+      camera.rotation.y = state.yaw;
+      camera.rotation.x = state.pitch;
+
+      renderer.render(scene, camera);
+      updatePoiPositions();
+      drawMinimap();
+
+      frameTick++;
+      if (frameTick % 6 === 0) {
+        detectCurrentZone();
+        updatePromptPill();
+        coordEl.textContent = `X: ${state.playerPos.x >= 0 ? '+' : ''}${state.playerPos.x.toFixed(2)} | Z: ${state.playerPos.z >= 0 ? '+' : ''}${state.playerPos.z.toFixed(2)} | Y: ${state.playerPos.y.toFixed(2)}`;
+      }
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(() => {
+      document.getElementById('loading').classList.add('hide');
+      setTimeout(() => { document.getElementById('loading').style.display = 'none'; }, 450);
+    });
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
