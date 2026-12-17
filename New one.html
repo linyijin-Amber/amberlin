@@ -1,0 +1,3643 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#05070b" />
+  <title>1shot Lounge Bar｜360° 實景調酒空間模擬</title>
+  <style>
+    /* =====================================================================
+     * 1shot Lounge Bar Design System (Cross-Device Phone / Tablet / Desktop)
+     * Zero External CDN Dependencies · Safe-Area & 100dvh Aware
+     * Palette: Dark Concrete #05070b | Cold Blue LED #2f8cff | Warm Amber #f0b65e
+     * ===================================================================== */
+    :root {
+      --bg: #05070b;
+      --surface: rgba(10, 14, 22, 0.72);
+      --surface-solid: #0b1019;
+      --glass: rgba(12, 16, 26, 0.58);
+      --glass-strong: rgba(8, 12, 19, 0.84);
+      --border: rgba(47, 140, 255, 0.28);
+      --border-gold: rgba(240, 182, 94, 0.42);
+      --blue: #2f8cff;
+      --blue-glow: rgba(47, 140, 255, 0.42);
+      --amber: #f0b65e;
+      --amber-soft: rgba(240, 182, 94, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --ok: #34d399;
+      --danger: #f43f5e;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    /* Minimum 16px on form controls to prevent iOS Safari auto-zoom */
+    input, select, textarea {
+      font-size: 16px;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    /* Full-Viewport Panorama Container */
+    #pano-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+      background: #05070b;
+      cursor: grab;
+    }
+    #pano-wrap:active { cursor: grabbing; }
+    #pano-canvas, #pano-fallback {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #pano-fallback { display: none; }
+
+    /* Atmospheric Vignette & Sitting Focus */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(3, 5, 10, 0.48) 85%, rgba(2, 4, 8, 0.82) 100%);
+      transition: opacity 0.4s ease;
+    }
+    body.is-sitting #vignette {
+      background: radial-gradient(ellipse at center, transparent 34%, rgba(2, 4, 8, 0.72) 78%, rgba(1, 2, 5, 0.94) 100%);
+    }
+    body.candle-fx #vignette::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 66% 62%, rgba(240, 182, 94, 0.08), transparent 46%);
+      animation: candleBreath 4.2s ease-in-out infinite;
+    }
+    @keyframes candleBreath {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    #fade-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(10, 18, 30, 0.7), #04060a 88%);
+      opacity: 0;
+      transition: opacity 0.34s ease;
+    }
+    #fade-curtain.active { opacity: 1; }
+
+    /* Frosted Glass Utility + Fallback for Older Android WebViews */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .glass-strong {
+      background: var(--glass-strong);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    @supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+      .glass { background: rgba(10, 14, 22, 0.90); }
+      .glass-strong { background: rgba(8, 11, 18, 0.96); }
+    }
+
+    /* 3D-Anchored Hotspots (Minimum 44px touch target) */
+    #hotspot-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .hotspot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      max-width: min(210px, 68vw);
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(9, 14, 24, 0.76);
+      border: 1px solid rgba(47, 140, 255, 0.48);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(47, 140, 255, 0.22);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .hotspot .hs-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    @supports (backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px)) {
+      .hotspot { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    }
+    .hotspot:active { transform: translate(-50%, -50%) scale(0.94); }
+    .hotspot.npc {
+      border-color: rgba(240, 182, 94, 0.62);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(240, 182, 94, 0.2);
+    }
+    .hotspot.craft {
+      border-color: rgba(240, 182, 94, 0.9);
+      background: rgba(16, 20, 32, 0.86);
+    }
+    .hotspot.info { border-color: rgba(148, 163, 184, 0.45); }
+    .hotspot .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--blue);
+      box-shadow: 0 0 9px var(--blue);
+    }
+    .hotspot.npc .dot { background: var(--amber); box-shadow: 0 0 9px var(--amber); }
+    .hotspot.done::after {
+      content: "✓";
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--ok);
+      color: #05070b;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hotspot.pulse-guide {
+      border-color: #7dd3fc !important;
+      animation: guidePulse 1.1s ease-in-out infinite;
+    }
+    @keyframes guidePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(47, 140, 255, 0.78), 0 0 24px rgba(47, 140, 255, 0.62); }
+      50% { box-shadow: 0 0 0 13px rgba(47, 140, 255, 0), 0 0 36px rgba(240, 182, 94, 0.78); }
+    }
+
+    /* Top HUD (Compact on 320px-390px Phones, Expands Cleanly on Tablets/Desktop) */
+    #hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      padding: calc(8px + var(--safe-t)) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l));
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      min-width: 0;
+    }
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      min-height: 44px;
+      border-radius: 14px;
+      max-width: min(56vw, 280px);
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(47, 140, 255, 0.34), rgba(240, 182, 94, 0.28));
+      border: 1px solid rgba(240, 182, 94, 0.6);
+      color: var(--amber);
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: -0.02em;
+    }
+    .brand-text { min-width: 0; }
+    .station-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .station-sub {
+      font-size: 10px;
+      color: #7dd3fc;
+      line-height: 1.2;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Icon Buttons (Strictly 44x44px minimum) */
+    .icon-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: #f8fafc;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+    @supports (backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px)) {
+      .icon-btn { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn:hover { border-color: var(--amber); }
+    .icon-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+      display: none;
+    }
+    .icon-btn.has-badge .icon-badge { display: block; }
+
+    /* Tablet / Desktop Minimap */
+    .minimap {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      min-height: 44px;
+      border-radius: 14px;
+    }
+    @media (min-width: 760px) {
+      .minimap { display: flex; }
+      #hud-top { padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l)); }
+    }
+    .mm-node {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(12, 18, 30, 0.56);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+    .mm-node.active {
+      color: #fff;
+      border-color: var(--blue);
+      background: rgba(47, 140, 255, 0.25);
+      box-shadow: 0 0 12px rgba(47, 140, 255, 0.35);
+    }
+    .mm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+
+    /* Subtle Status Pills (Preview / Calibration Debug) */
+    #preview-badge {
+      position: fixed;
+      top: calc(60px + var(--safe-t));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(10, 14, 22, 0.88);
+      border: 1px solid var(--border-gold);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 600;
+      max-width: 92vw;
+      white-space: nowrap;
+    }
+    #preview-badge.show { display: inline-flex; }
+    #preview-badge button { background: none; border: none; color: #cbd5e1; font-size: 14px; cursor: pointer; padding: 2px 4px; }
+
+    #debug-readout {
+      position: fixed;
+      top: calc(62px + var(--safe-t));
+      left: calc(10px + var(--safe-l));
+      z-index: 26;
+      display: none;
+      padding: 5px 9px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid var(--border);
+      color: #7dd3fc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+    }
+    #debug-readout.show { display: block; }
+
+    /* Persistent Bottom Primary Action Dock (Safe-Area Aware) */
+    #bottom-dock {
+      position: fixed;
+      bottom: calc(12px + var(--safe-b));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100vw - 24px);
+    }
+    #btn-stand {
+      display: none;
+      pointer-events: auto;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde68a;
+      cursor: pointer;
+    }
+    #btn-stand.show { display: inline-flex; align-items: center; gap: 6px; }
+
+    #btn-main-craft {
+      pointer-events: auto;
+      min-height: 52px;
+      min-width: min(260px, 84vw);
+      padding: 8px 22px;
+      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.25s ease;
+    }
+    #btn-main-craft:active { transform: scale(0.95); }
+    #btn-main-craft.locked {
+      background: rgba(10, 14, 22, 0.80);
+      border: 1px solid rgba(47, 140, 255, 0.38);
+      color: #e2e8f0;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+    #btn-main-craft.ready {
+      background: linear-gradient(135deg, #2f8cff 0%, #68b5ff 44%, #f0b65e 100%);
+      border: 1px solid rgba(255, 250, 235, 0.92);
+      color: #05070b;
+      box-shadow: 0 0 24px rgba(47, 140, 255, 0.55), 0 0 38px rgba(240, 182, 94, 0.30);
+      animation: readyGlow 2.2s ease-in-out infinite;
+    }
+    @keyframes readyGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(47, 140, 255, 0.45), 0 0 34px rgba(240, 182, 94, 0.22); }
+      50% { box-shadow: 0 0 34px rgba(47, 140, 255, 0.82), 0 0 54px rgba(240, 182, 94, 0.46); }
+    }
+    .craft-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .craft-sub { font-size: 10.5px; opacity: 0.86; margin-top: 2px; font-weight: 600; text-align: center; }
+
+    /* Virtual Walking Joystick (Option A: Lateral Strafe & First-Person Head Bob) */
+    #joy-wrap {
+      position: fixed;
+      left: calc(20px + var(--safe-l));
+      bottom: calc(20px + var(--safe-b));
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #joy-wrap.hidden { display: none; }
+    #joy-hint {
+      min-height: 22px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(8, 12, 20, 0.82);
+      border: 1px solid rgba(47, 140, 255, 0.35);
+      color: #bae6fd;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+      pointer-events: none;
+    }
+    #joy-hint.show { opacity: 1; transform: translateY(0); }
+    #joy-hint.nav-lock {
+      border-color: var(--amber);
+      color: #fde68a;
+      box-shadow: 0 0 14px rgba(240, 182, 94, 0.35);
+    }
+    #joy-base {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(16, 24, 38, 0.46) 0%, rgba(8, 12, 20, 0.74) 100%);
+      backdrop-filter: blur(14px) saturate(130%);
+      -webkit-backdrop-filter: blur(14px) saturate(130%);
+      border: 1px solid rgba(47, 140, 255, 0.38);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      touch-action: none;
+      -webkit-touch-callout: none;
+      cursor: pointer;
+    }
+    @supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+      #joy-base { background: rgba(10, 14, 22, 0.90); }
+    }
+    #joy-wrap.active #joy-base {
+      border-color: rgba(104, 181, 255, 0.80);
+      box-shadow: 0 0 22px rgba(47, 140, 255, 0.44), inset 0 0 18px rgba(47, 140, 255, 0.16);
+    }
+    #joy-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    #joy-ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.07);
+      stroke-width: 3;
+    }
+    #joy-ring-prog {
+      fill: none;
+      stroke: var(--amber);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 6px rgba(240, 182, 94, 0.75));
+    }
+    .joy-arrow {
+      position: absolute;
+      font-size: 9px;
+      color: rgba(186, 230, 253, 0.50);
+      pointer-events: none;
+      line-height: 1;
+    }
+    .joy-arrow.up { top: 8px; left: 50%; transform: translateX(-50%); }
+    .joy-arrow.down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+    .joy-arrow.left { left: 9px; top: 50%; transform: translateY(-50%); }
+    .joy-arrow.right { right: 9px; top: 50%; transform: translateY(-50%); }
+    #joy-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 30%, #68b5ff 0%, #2f8cff 48%, #15407c 100%);
+      border: 1.5px solid rgba(255, 250, 235, 0.84);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 14px rgba(47, 140, 255, 0.48);
+      pointer-events: none;
+      will-change: transform;
+    }
+    #joy-wrap.active #joy-knob {
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 22px rgba(240, 182, 94, 0.58);
+    }
+    @media (max-width: 680px) {
+      #joy-wrap { left: calc(14px + var(--safe-l)); bottom: calc(82px + var(--safe-b)); }
+      #joy-base { width: 96px; height: 96px; }
+      #joy-knob { width: 38px; height: 38px; }
+    }
+    @media (max-height: 520px) {
+      #joy-wrap { left: calc(14px + var(--safe-l)); bottom: calc(14px + var(--safe-b)); }
+      #joy-base { width: 90px; height: 90px; }
+      #joy-knob { width: 36px; height: 36px; }
+    }
+
+    /* Toast Notifications */
+    #toast-box {
+      position: fixed;
+      top: calc(64px + var(--safe-t));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      width: 90vw;
+      max-width: 420px;
+    }
+    .toast {
+      padding: 9px 15px;
+      border-radius: 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: rgba(8, 12, 20, 0.92);
+      border: 1px solid var(--border-gold);
+      color: #fef3c7;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      line-height: 1.4;
+      animation: toastIn 0.22s ease;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Modals & Responsive Bottom Sheet on Phones */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(3, 5, 10, 0.36);
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    /* Poster modal MUST render above #anim-stage (z-index: 58) & #fade-curtain (65) */
+    #modal-poster { z-index: 75; background: rgba(3, 5, 10, 0.56); }
+
+    .modal-sheet {
+      width: 100%;
+      max-height: 86vh;
+      max-height: 86dvh;
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-bottom: var(--safe-b);
+    }
+    .modal-sheet.narrow { max-height: 84dvh; }
+
+    @media (min-width: 681px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+      }
+      .modal-sheet {
+        max-width: 960px;
+        max-height: 90dvh;
+        border-radius: 24px;
+        padding-bottom: 0;
+      }
+      .modal-sheet.narrow { max-width: 480px; }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      margin: 8px auto 0;
+      flex-shrink: 0;
+    }
+    @media (min-width: 681px) { .sheet-handle { display: none; } }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(6, 9, 16, 0.5);
+      flex-shrink: 0;
+    }
+    .modal-title { font-size: 15.5px; font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 7px; }
+    .modal-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .close-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f1f5f9;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 16px;
+    }
+    .modal-foot {
+      padding: 10px 16px calc(10px + var(--safe-b));
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(6, 9, 16, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    @media (min-width: 681px) {
+      .modal-foot { padding: 12px 18px; }
+    }
+
+    /* Buttons (Minimum 44px height) */
+    .btn {
+      min-height: 44px;
+      padding: 0 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-primary {
+      background: linear-gradient(135deg, #2f8cff, #5aa7ff 52%, #f0b65e);
+      color: #05070b;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      font-weight: 800;
+    }
+    .btn-amber { background: var(--amber-soft); border-color: var(--border-gold); color: #fde68a; }
+    .btn-danger { background: rgba(244, 63, 94, 0.18); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+
+    /* Mixology Lab Controls */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 681px) { .kpi-strip { grid-template-columns: repeat(6, 1fr); gap: 8px; } }
+    .kpi-box {
+      padding: 7px 6px;
+      border-radius: 11px;
+      background: rgba(5, 8, 15, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+    .kpi-label { font-size: 10px; color: var(--muted); }
+    .kpi-val { font-size: 13px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .badge {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .badge.warn { background: rgba(244, 63, 94, 0.22); border-color: rgba(244, 63, 94, 0.55); color: #fecdd3; }
+    .badge.cool { background: rgba(47, 140, 255, 0.22); border-color: rgba(47, 140, 255, 0.5); color: #bae6fd; }
+    .badge.gold { background: rgba(240, 182, 94, 0.2); border-color: rgba(240, 182, 94, 0.5); color: #fde68a; }
+    .badge.ok { background: rgba(52, 211, 153, 0.2); border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
+
+    .preset-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      touch-action: pan-x;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .preset-chip {
+      flex-shrink: 0;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(12, 18, 30, 0.72);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-chip.bad { border-color: rgba(244, 63, 94, 0.55); color: #fecdd3; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 681px) { .form-grid.four { grid-template-columns: 1.5fr 1.1fr 0.9fr 0.9fr; } }
+    .field label { display: block; font-size: 10.5px; font-weight: 700; color: var(--amber); margin-bottom: 3px; }
+    .field input, .field select {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(5, 9, 16, 0.8);
+    }
+
+    .lab-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 820px) { .lab-grid { grid-template-columns: 1.05fr 0.95fr; } }
+
+    .cat-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      touch-action: pan-x;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    .cat-tab {
+      flex-shrink: 0;
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(12, 18, 30, 0.6);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .cat-tab.active {
+      color: #05070b;
+      background: linear-gradient(135deg, #2f8cff, #bae6fd);
+      border-color: #fff;
+    }
+
+    .catalog-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      max-height: 290px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
+    @media (max-width: 390px) { .catalog-list { grid-template-columns: 1fr; } }
+    .cat-card {
+      text-align: left;
+      padding: 10px;
+      min-height: 58px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(7, 11, 18, 0.72);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .cat-card:active { border-color: var(--blue); }
+    .cat-name { font-size: 12px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
+    .swatch { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.55); }
+    .cat-meta { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+
+    .ing-rows { display: flex; flex-direction: column; gap: 8px; }
+    .ing-row {
+      padding: 9px 10px;
+      border-radius: 13px;
+      background: rgba(7, 11, 18, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ing-row-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ing-row-name { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .ing-row-ctrl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .ing-row-ctrl select {
+      flex: 1;
+      min-width: 120px;
+      min-height: 40px;
+      border-radius: 9px;
+      padding: 0 8px;
+      background: rgba(4, 7, 12, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .stage-pill {
+      min-height: 40px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(240, 182, 94, 0.5);
+      background: rgba(240, 182, 94, 0.16);
+      color: #fde68a;
+    }
+    .stage-pill.topup {
+      border-color: rgba(47, 140, 255, 0.72);
+      background: rgba(47, 140, 255, 0.24);
+      color: #bae6fd;
+    }
+    .vol-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 9px;
+      padding: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .vol-step button {
+      width: 38px;
+      height: 38px;
+      border-radius: 7px;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .vol-step span { min-width: 46px; text-align: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Live Canvas2D Chemical Mixing Stage */
+    #anim-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 58;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: calc(14px + var(--safe-t)) 14px calc(18px + var(--safe-b));
+      background: radial-gradient(circle at center, rgba(6, 10, 18, 0.24), rgba(3, 5, 10, 0.74));
+    }
+    #anim-stage.open { display: flex; }
+    #anim-stage.shake-screen { animation: screenShake 0.45s ease; }
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 5px); }
+      40% { transform: translate(9px, -6px); }
+      60% { transform: translate(-6px, -6px); }
+      80% { transform: translate(6px, 5px); }
+    }
+    #mix-canvas {
+      width: min(86vw, 390px);
+      height: min(46dvh, 360px);
+      flex-shrink: 0;
+      display: block;
+      filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.72));
+    }
+    @media (max-height: 520px) {
+      #anim-stage { justify-content: flex-start; }
+      #mix-canvas { height: min(42dvh, 210px); }
+    }
+    .anim-hud {
+      width: min(94vw, 460px);
+      flex-shrink: 0;
+      border-radius: 20px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
+    }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--amber)); transition: width 0.08s linear; }
+    .anim-done-actions { display: none; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 4px; }
+    .anim-done-actions.show { display: flex; }
+
+    /* Hi-Fi Vinyl Console */
+    .vinyl-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .vinyl-disc {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: repeating-radial-gradient(circle, #0d1117 0px, #0d1117 3px, #1e2430 4px, #0d1117 6px);
+      border: 2px solid rgba(240, 182, 94, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+    }
+    .vinyl-disc.spin { animation: vinylSpin 4.2s linear infinite; }
+    @keyframes vinylSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .vinyl-label {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fde68a, #b45309);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5px;
+      font-weight: 900;
+      color: #05070b;
+    }
+    .vu-row { display: flex; gap: 4px; align-items: flex-end; height: 24px; margin-top: 7px; }
+    .vu-bar { width: 7px; border-radius: 3px; background: linear-gradient(to top, #b45309, #fde68a); height: 18%; transition: height 0.14s ease; }
+    .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .mode-btn {
+      min-height: 44px;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(12, 18, 30, 0.65);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active { border-color: var(--amber); background: var(--amber-soft); color: #fde68a; }
+
+    /* Cards & Judge Quote */
+    .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .wall-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgba(16, 20, 28, 0.92), rgba(7, 9, 14, 0.95));
+      border: 1px solid rgba(240, 182, 94, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .wall-del {
+      background: none;
+      border: none;
+      color: #fda4af;
+      font-size: 14px;
+      min-width: 32px;
+      min-height: 32px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ref-group-title {
+      grid-column: 1 / -1;
+      font-size: 12px;
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-top: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(47, 140, 255, 0.28);
+    }
+    .judge-score { font-size: 32px; font-weight: 900; color: var(--amber); font-variant-numeric: tabular-nums; }
+    .judge-quote {
+      padding: 13px;
+      border-radius: 13px;
+      background: rgba(5, 8, 14, 0.78);
+      border-left: 3px solid var(--amber);
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 32px; }
+  </style>
+</head>
+<body class="candle-fx">
+
+  <!-- 360° Panoramic Viewport -->
+  <div id="pano-wrap">
+    <canvas id="pano-canvas"></canvas>
+    <canvas id="pano-fallback"></canvas>
+  </div>
+  <div id="vignette"></div>
+  <div id="fade-curtain"></div>
+
+  <!-- 3D-Anchored Hotspots -->
+  <div id="hotspot-layer"></div>
+
+  <!-- Toasts -->
+  <div id="toast-box"></div>
+
+  <!-- Subtle Preview & Debug Readouts -->
+  <div id="preview-badge">
+    <span>預覽模式：上傳 GitHub 後自動載入實景照</span>
+    <button id="btn-dismiss-preview" type="button" aria-label="關閉預覽提示">✕</button>
+  </div>
+  <div id="debug-readout">yaw: 0° | pitch: 0° | fov: 72°</div>
+
+  <!-- Top HUD -->
+  <header id="hud-top">
+    <div class="hud-left">
+      <div class="brand-pill glass">
+        <div class="brand-logo">1S</div>
+        <div class="brand-text">
+          <div class="station-name" id="hud-station-name">雨夜出入口玄關</div>
+          <div class="station-sub" id="hud-station-sub">拖曳 360° · 點光點移動</div>
+        </div>
+      </div>
+
+      <nav class="minimap glass" aria-label="酒吧站位">
+        <button class="mm-node active" data-station="04_entrance" type="button">玄關</button>
+        <button class="mm-node" data-station="01_main_hall" type="button">大廳 <span class="mm-dot"></span></button>
+        <button class="mm-node" data-station="02_workstation" type="button">吧台內</button>
+        <button class="mm-node" data-station="03_lounge_tables" type="button">圓桌 <span class="mm-dot"></span></button>
+      </nav>
+    </div>
+
+    <div class="hud-right">
+      <button id="btn-hud-drink" class="icon-btn" type="button" title="手上的特調" aria-label="手上的特調" style="display:none;">🥂<span class="icon-badge"></span></button>
+      <button id="btn-hud-audio" class="icon-btn" type="button" title="黑膠音響" aria-label="黑膠音響">🔇</button>
+      <button id="btn-hud-wall" class="icon-btn" type="button" title="配方照片牆" aria-label="配方照片牆">🖼️</button>
+      <button id="btn-hud-settings" class="icon-btn" type="button" title="設定" aria-label="設定">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Always-Visible Persistent Bottom Primary CTA -->
+  <div id="bottom-dock">
+    <button id="btn-stand" class="glass" type="button">🧍 起身站立</button>
+    <button id="btn-main-craft" class="locked" type="button">
+      <span class="craft-title" id="main-craft-title">🔒 繞進吧台工作區</span>
+      <span class="craft-sub" id="main-craft-sub">點擊導引前往吧台工作台</span>
+    </button>
+  </div>
+
+  <!-- Virtual Walking Joystick (Option A: Lateral Strafe & First-Person Head Bob) -->
+  <div id="joy-wrap" aria-label="虛擬移動搖桿" role="application">
+    <div id="joy-hint"></div>
+    <div id="joy-base">
+      <svg id="joy-ring-svg" viewBox="0 0 112 112" aria-hidden="true">
+        <circle id="joy-ring-bg" cx="56" cy="56" r="52"></circle>
+        <circle id="joy-ring-prog" cx="56" cy="56" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle>
+      </svg>
+      <span class="joy-arrow up">▲</span>
+      <span class="joy-arrow down">▼</span>
+      <span class="joy-arrow left">◄</span>
+      <span class="joy-arrow right">►</span>
+      <div id="joy-knob"></div>
+    </div>
+  </div>
+
+  <!-- Live Canvas2D Chemical Reaction & Mixing Animation -->
+  <section id="anim-stage" aria-live="polite">
+    <canvas id="mix-canvas" width="520" height="460"></canvas>
+    <div class="anim-hud glass-strong">
+      <div style="font-size:11px; color:#7dd3fc; font-weight:800; letter-spacing:0.1em;" id="anim-phase">PHASE 1</div>
+      <div style="font-size:16.5px; font-weight:800; color:#fde68a;" id="anim-title">準備調製中…</div>
+      <div style="font-size:12.5px; color:#cbd5e1; line-height:1.45;" id="anim-desc">真實色彩與化學反應計算中</div>
+      <div class="progress-track"><div class="progress-fill" id="anim-progress"></div></div>
+      <div id="anim-done-box" style="display:none; margin-top:4px;">
+        <input id="anim-drink-name" type="text" maxlength="40" placeholder="幫這杯特調命名" style="width:100%; min-height:44px; border-radius:11px; padding:0 12px; background:rgba(0,0,0,0.55); border:1px solid var(--border-gold); text-align:center; font-weight:700;" />
+      </div>
+      <div class="anim-done-actions" id="anim-done-actions">
+        <button id="btn-anim-carry" class="btn btn-primary" type="button">🥂 端出去給客人試喝</button>
+        <button id="btn-anim-poster" class="btn btn-amber" type="button">💾 匯出配方海報</button>
+        <button id="btn-anim-edit" class="btn" type="button">🔧 回到工作台微調</button>
+      </div>
+      <button id="btn-anim-skip" class="btn" type="button" style="align-self:center; min-height:38px; font-size:12px;">跳過動畫 ⏭</button>
+    </div>
+  </section>
+
+  <!-- Workstation Modal / Phone Bottom Sheet -->
+  <div id="modal-lab" class="modal-backdrop">
+    <div class="modal-sheet glass">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div style="min-width:0;">
+          <div class="modal-title">🍸 1shot 調酒工作台</div>
+          <div class="modal-sub">氣泡飲自動預設「✨ 最後補滿」· 離線即時計算</div>
+        </div>
+        <button class="close-btn" data-close="modal-lab" type="button" aria-label="關閉工作台">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="preset-bar" id="preset-bar"></div>
+
+        <div class="form-grid four">
+          <div class="field">
+            <label for="lab-name">特調酒名</label>
+            <input id="lab-name" type="text" maxlength="40" value="蝶豆花接骨木 Gin Tonic" />
+          </div>
+          <div class="field">
+            <label for="lab-tech">調製技法</label>
+            <select id="lab-tech">
+              <option value="shake-topup">搖盪後補氣泡 (Shake &amp; Top-up)</option>
+              <option value="shake">手搖 (Shake)</option>
+              <option value="stir-topup">攪拌後補氣泡 (Stir &amp; Top-up)</option>
+              <option value="stir">攪拌 (Stir)</option>
+              <option value="build">直接注入 (Build)</option>
+              <option value="float">漂浮分層 (Float)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lab-glass">杯具</label>
+            <select id="lab-glass">
+              <option value="highball">Highball 高球杯</option>
+              <option value="rocks">Rocks 古典杯</option>
+              <option value="coupe">Coupe 碟型杯</option>
+              <option value="martini">Martini 馬丁尼杯</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lab-ice">冰塊</label>
+            <select id="lab-ice">
+              <option value="big">老冰球／大冰</option>
+              <option value="cube">方冰</option>
+              <option value="crushed">碎冰</option>
+              <option value="none">純飲不加冰</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kpi-strip" id="lab-kpis"></div>
+        <div class="badge-row" id="lab-badges"></div>
+        <button id="btn-fix-fizz" class="btn" type="button" style="display:none; width:100%; margin-bottom:10px; border-color:var(--blue); color:#bae6fd;">✨ 一鍵把所有氣泡飲改為「最後補滿」</button>
+
+        <div class="lab-grid">
+          <div>
+            <div class="cat-tabs" id="cat-tabs">
+              <button class="cat-tab active" data-cat="spirits" type="button">🥃 烈酒基酒</button>
+              <button class="cat-tab" data-cat="liqueurs" type="button">🍸 利口酒/苦精</button>
+              <button class="cat-tab" data-cat="syrups" type="button">🍯 糖／糖漿</button>
+              <button class="cat-tab" data-cat="juices" type="button">🍋 果汁/茶乳/蛋</button>
+              <button class="cat-tab" data-cat="cvs" type="button">🇹🇼 超商飲料</button>
+              <button class="cat-tab" data-cat="garnish" type="button">🧊 冰塊/裝飾</button>
+            </div>
+            <div class="catalog-list" id="catalog-list"></div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:12px; font-weight:800; color:var(--amber);">已加入配方（切換主體／補滿）</span>
+              <button id="btn-clear-ings" type="button" style="background:none; border:none; color:#fda4af; font-size:12px; font-weight:700; min-height:36px; cursor:pointer;">清空</button>
+            </div>
+            <div class="ing-rows" id="ing-rows"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div style="font-size:12px; color:#cbd5e1;">預估毛利 <strong id="lab-profit" style="color:var(--ok);">NT$ 0</strong></div>
+        <button id="btn-start-mix" class="btn btn-primary" type="button" style="flex:1; max-width:260px;">🔥 開始製作</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NPC Toxic Critic Modal -->
+  <div id="modal-npc" class="modal-backdrop">
+    <div class="modal-sheet narrow glass-strong">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div id="npc-avatar" style="width:46px; height:46px; border-radius:13px; background:rgba(240,182,94,0.16); border:1px solid var(--border-gold); display:flex; align-items:center; justify-content:center; font-size:22px;">👤</div>
+          <div>
+            <div class="modal-title" id="npc-name">王老闆</div>
+            <div class="modal-sub" id="npc-role">精明成本控</div>
+          </div>
+        </div>
+        <button class="close-btn" data-close="modal-npc" type="button" aria-label="關閉評語視窗">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div id="npc-score-row" style="display:none; justify-content:space-between; align-items:center;">
+          <span id="npc-verdict" class="badge gold">評語</span>
+          <span class="judge-score" id="npc-score">82</span>
+        </div>
+        <div class="judge-quote" id="npc-quote"></div>
+        <div id="npc-actions" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Carrying Drink Quick Drawer -->
+  <div id="modal-carried" class="modal-backdrop">
+    <div class="modal-sheet narrow glass-strong">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div class="modal-title">🥂 目前端著的特調</div>
+        <button class="close-btn" data-close="modal-carried" type="button" aria-label="關閉特調資訊">✕</button>
+      </div>
+      <div class="modal-body" id="carried-body" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Hi-Fi Vinyl Audio Console -->
+  <div id="modal-audio" class="modal-backdrop">
+    <div class="modal-sheet narrow glass-strong">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🎵 黑膠真空管音響</div>
+          <div class="modal-sub">100% 離線合成 · 點擊模式即可播放</div>
+        </div>
+        <button class="close-btn" data-close="modal-audio" type="button" aria-label="關閉音響控制">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="vinyl-wrap">
+          <div class="vinyl-disc" id="vinyl-disc"><div class="vinyl-label">1shot</div></div>
+          <div style="flex:1;">
+            <div style="font-size:13.5px; font-weight:800; color:#fde68a;" id="audio-now">目前狀態：靜音</div>
+            <div class="vu-row" id="vu-row">
+              <div class="vu-bar"></div><div class="vu-bar"></div><div class="vu-bar"></div>
+              <div class="vu-bar"></div><div class="vu-bar"></div><div class="vu-bar"></div>
+            </div>
+          </div>
+        </div>
+        <div class="mode-grid" id="audio-modes">
+          <button class="mode-btn active" data-mode="off" type="button">🔇 靜音</button>
+          <button class="mode-btn" data-mode="rain" type="button">🌧️ 台北雨夜</button>
+          <button class="mode-btn" data-mode="lofi" type="button">💿 Lo-fi Chill</button>
+          <button class="mode-btn" data-mode="jazz" type="button">🎷 深夜爵士藍調</button>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:#cbd5e1;">
+            <span>主音量</span><span id="audio-vol-label">60%</span>
+          </div>
+          <input id="audio-vol" type="range" min="0" max="1" step="0.05" value="0.6" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Wall Gallery -->
+  <div id="modal-wall" class="modal-backdrop">
+    <div class="modal-sheet glass-strong">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🖼️ 1shot 配方照片牆</div>
+          <div class="modal-sub">保存在本機瀏覽器（最多保留 24 張）</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button id="btn-clear-wall" class="btn btn-danger" type="button" style="min-height:40px; padding:0 11px; font-size:12px;">清空</button>
+          <button class="close-btn" data-close="modal-wall" type="button" aria-label="關閉照片牆">✕</button>
+        </div>
+      </div>
+      <div class="modal-body"><div id="wall-grid" class="wall-grid"></div></div>
+    </div>
+  </div>
+
+  <!-- Poster Preview Modal (Cross-Device Save to Album) -->
+  <div id="modal-poster" class="modal-backdrop">
+    <div class="modal-sheet narrow glass-strong">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">💾 1shot 配方海報</div>
+          <div class="modal-sub">長按圖片即可儲存到相簿</div>
+        </div>
+        <button class="close-btn" data-close="modal-poster" type="button" aria-label="關閉配方海報">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+        <img id="poster-img" alt="1shot 配方海報" style="width:100%; max-width:300px; border-radius:14px; border:1px solid var(--border-gold);" />
+        <div id="webview-tip" style="display:none; font-size:11.5px; color:#fde68a; background:rgba(240,182,94,0.14); border:1px solid var(--border-gold); padding:8px 10px; border-radius:10px; text-align:center;">
+          💡 若在 LINE / IG / FB 內無法下載，請點擊右上角「在 Safari / Chrome 開啟」，或直接<strong>長按上方圖片儲存</strong>。
+        </div>
+        <div style="display:flex; gap:8px; width:100%;">
+          <button id="btn-poster-share" class="btn btn-primary" type="button" style="flex:1;">📤 分享／存相簿</button>
+          <a id="poster-dl" download="1shot-recipe.png" class="btn" style="text-decoration:none;">⬇️ 下載</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backlit Spirits Reference -->
+  <div id="modal-spirits" class="modal-backdrop">
+    <div class="modal-sheet glass-strong">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div class="modal-title">🍾 後吧酒架 · 單價成本參考</div>
+        <button class="close-btn" data-close="modal-spirits" type="button" aria-label="關閉酒架參考">✕</button>
+      </div>
+      <div class="modal-body" id="spirits-ref-body" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:9px;"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal-sheet narrow glass-strong">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div class="modal-title">⚙️ 畫質與操作設定</div>
+        <button class="close-btn" data-close="modal-settings" type="button" aria-label="關閉設定">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px; font-size:13.5px;">
+        <div class="field">
+          <label for="set-quality">畫質效能模式（手機建議選自動或順暢省電）</label>
+          <select id="set-quality">
+            <option value="auto">自動偵測（推薦）</option>
+            <option value="low">順暢省電（低記憶體／老手機）</option>
+            <option value="high">高畫質（平板／電腦）</option>
+          </select>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span>視角拖曳靈敏度</span><strong id="set-sens-val" style="color:#7dd3fc;">1.0x</strong>
+          </div>
+          <input id="set-sens" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+        </div>
+        <label style="display:flex; align-items:center; justify-content:space-between; min-height:44px; cursor:pointer;">
+          <span>玄關水平翻轉（對齊左側吧台）</span>
+          <input id="set-flip-ent" type="checkbox" style="width:22px; height:22px; accent-color:var(--blue);" />
+        </label>
+        <label style="display:flex; align-items:center; justify-content:space-between; min-height:44px; cursor:pointer;">
+          <span>燭光呼吸微光</span>
+          <input id="set-candle" type="checkbox" checked style="width:22px; height:22px; accent-color:var(--blue);" />
+        </label>
+        <label style="display:flex; align-items:center; justify-content:space-between; min-height:44px; cursor:pointer;">
+          <span>顯示熱點座標除錯 (yaw/pitch)</span>
+          <input id="set-debug" type="checkbox" style="width:22px; height:22px; accent-color:var(--amber);" />
+        </label>
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span>走路畫面晃動幅度</span><strong id="set-walk-bob-val" style="color:#7dd3fc;">1.0x</strong>
+          </div>
+          <input id="set-walk-bob" type="range" min="0.3" max="2.0" step="0.1" value="1.0" />
+        </div>
+        <label style="display:flex; align-items:center; justify-content:space-between; min-height:44px; cursor:pointer;">
+          <span>顯示左下角移動搖桿</span>
+          <input id="set-joystick" type="checkbox" checked style="width:22px; height:22px; accent-color:var(--blue);" />
+        </label>
+        <label style="display:flex; align-items:center; justify-content:space-between; min-height:44px; cursor:pointer;">
+          <span>步行腳步聲（合成音效）</span>
+          <input id="set-footstep" type="checkbox" checked style="width:22px; height:22px; accent-color:var(--blue);" />
+        </label>
+        <button id="btn-set-reset-view" class="btn" type="button">🧭 重設目前視角</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="poster-canvas" width="1080" height="1440" style="display:none;"></canvas>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ===================================================================
+       * 1. CROSS-DEVICE CAPABILITIES, ESCAPE HELPER & SAFE STORAGE
+       * =================================================================== */
+      const isInAppWebView = /Line|Instagram|FBAN|FBAV|Threads/i.test(navigator.userAgent || '');
+      const lsGet = (k, def) => {
+        try {
+          const v = localStorage.getItem(k);
+          return v ? JSON.parse(v) : def;
+        } catch {
+          return def;
+        }
+      };
+      const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+      const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, ch => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+      ));
+      const normYaw = (y) => ((((y + 180) % 360) + 360) % 360) - 180;
+
+      function detectAutoQuality() {
+        const mem = navigator.deviceMemory || 4;
+        const cores = navigator.hardwareConcurrency || 4;
+        const small = Math.min(window.innerWidth, window.innerHeight) <= 460;
+        if (mem <= 3 || cores <= 4 || small) return 'low';
+        if (mem >= 6 && cores >= 6 && Math.max(window.innerWidth, window.innerHeight) >= 900) return 'high';
+        return 'balanced';
+      }
+
+      /* ===================================================================
+       * 2. STATIONS, HOTSPOTS & 5 TOXIC JUDGES
+       * =================================================================== */
+      const STATIONS = {
+        '04_entrance': {
+          id: '04_entrance',
+          file: 'assets/04_entrance.JPG',
+          name: '雨夜出入口玄關',
+          sub: '台北雨夜巷弄 · 推門進入 1shot',
+          routeHint: '走向大廳吧台，再從左側繞進工作台',
+          defaultYaw: 0,
+          defaultPitch: -4,
+          hotspots: [
+            { id: 'ent_main', yaw: 0, pitch: -10, label: '前往大廳吧台', kind: 'nav', target: '01_main_hall', guide: true },
+            { id: 'ent_lounge', yaw: -32, pitch: -8, label: '沙發音響區', kind: 'nav', target: '03_lounge_tables' },
+            { id: 'ent_rain', yaw: 98, pitch: 2, label: '台北雨夜｜雨聲', kind: 'action', action: 'toggleRain' },
+            { id: 'ent_note', yaw: -86, pitch: -10, label: '1shot 雨夜玄關', kind: 'info', action: 'entranceNote' }
+          ]
+        },
+        '01_main_hall': {
+          id: '01_main_hall',
+          file: 'assets/01_main_hall.JPG',
+          name: '大廳吧台區',
+          sub: '冷藍光 L 型吧台 · 左側繞進工作台',
+          routeHint: '點擊「繞進吧台工作台」解鎖調酒',
+          defaultYaw: -22,
+          defaultPitch: -4,
+          hotspots: [
+            { id: 'mh_work', yaw: -132, pitch: -8, label: '繞進吧台工作台', kind: 'nav', target: '02_workstation', guide: true },
+            { id: 'mh_wang', yaw: -106, pitch: -16, label: '王老闆', kind: 'npc', npcId: 'wang', sitPitch: -12 },
+            { id: 'mh_kai', yaw: -24, pitch: -16, label: '阿凱', kind: 'npc', npcId: 'kai', sitPitch: -10 },
+            { id: 'mh_sit', yaw: -64, pitch: -18, label: '坐上高腳椅', kind: 'action', action: 'sitBar' },
+            { id: 'mh_lounge', yaw: 48, pitch: -14, label: '圓桌沙發區', kind: 'nav', target: '03_lounge_tables' },
+            { id: 'mh_exit', yaw: 162, pitch: -8, label: '出入口', kind: 'nav', target: '04_entrance' }
+          ]
+        },
+        '02_workstation': {
+          id: '02_workstation',
+          file: 'assets/02_workstation.JPG',
+          name: '吧台內側工作台',
+          sub: '已就緒 · 點下方「開始調酒」',
+          routeHint: '',
+          defaultYaw: 0,
+          defaultPitch: -12,
+          hotspots: [
+            { id: 'ws_craft', yaw: 0, pitch: -24, label: '🍸 開始調酒', kind: 'craft', action: 'openLab' },
+            { id: 'ws_hall', yaw: 0, pitch: -4, label: '回到大廳', kind: 'nav', target: '01_main_hall' },
+            { id: 'ws_lounge', yaw: 26, pitch: -8, label: '圓桌沙發區', kind: 'nav', target: '03_lounge_tables' },
+            { id: 'ws_shelf_l', yaw: -156, pitch: 4, label: '酒架成本參考', kind: 'action', action: 'openSpirits' },
+            { id: 'ws_shelf_r', yaw: 156, pitch: 4, label: '酒架成本參考', kind: 'action', action: 'openSpirits' }
+          ]
+        },
+        '03_lounge_tables': {
+          id: '03_lounge_tables',
+          file: 'assets/03_lounge_tables.JPG',
+          name: '圓桌沙發／音響角',
+          sub: '燭光圓桌 · 黑膠音響 · 配方照片牆',
+          routeHint: '回大廳吧台，再從左側繞進工作台',
+          defaultYaw: 12,
+          defaultPitch: -6,
+          hotspots: [
+            { id: 'lt_hall', yaw: -90, pitch: -10, label: '大廳吧台區', kind: 'nav', target: '01_main_hall', guide: true },
+            { id: 'lt_exit', yaw: -152, pitch: -8, label: '出入口', kind: 'nav', target: '04_entrance' },
+            { id: 'lt_lin', yaw: -22, pitch: -14, label: '林藥師', kind: 'npc', npcId: 'lin', sitPitch: -12 },
+            { id: 'lt_chen', yaw: 8, pitch: -18, label: '陳主廚', kind: 'npc', npcId: 'chen', sitPitch: -14 },
+            { id: 'lt_min', yaw: 12, pitch: -28, label: '小敏', kind: 'npc', npcId: 'min', sitPitch: -18 },
+            { id: 'lt_sit', yaw: -6, pitch: -20, label: '圓桌坐下', kind: 'action', action: 'sitTable' },
+            { id: 'lt_wall', yaw: 124, pitch: 10, label: '配方照片牆', kind: 'action', action: 'openWall' },
+            { id: 'lt_hifi', yaw: 138, pitch: -14, label: '黑膠真空管音響', kind: 'action', action: 'openAudio' }
+          ]
+        }
+      };
+
+      const NPCS = {
+        wang: { id: 'wang', name: '王老闆', role: '精明成本控', avatar: '💰', idle: '「12 坪租金不便宜，拿頂級威士忌去套超商飲料，你是來幫忙賺錢還是來收店的？」' },
+        kai:  { id: 'kai',  name: '阿凱',   role: '微醺夜貓調酒狂', avatar: '🧊', idle: '「氣泡飲給我乖乖用『✨ 最後補滿』，手搖氣爆噴我臉上我一定笑你整晚。」' },
+        lin:  { id: 'lin',  name: '林藥師', role: '醫學毒理魔人', avatar: '🧪', idle: '「拜託別拿能量飲料混烈酒遮蔽醉意，也別讓我看到葡萄柚跟強酸撞牛奶。」' },
+        chen: { id: 'chen', name: '陳主廚', role: '味覺層次控', avatar: '👨‍🍳', idle: '「酸甜失衡的糖水我喝一口就放下了。糖漿選哪家、pH 值對不對，我舌頭很準。」' },
+        min:  { id: 'min',  name: '小敏',   role: '敏感體質甜飲派', avatar: '🥂', idle: '「我怕苦又怕辣酒感啦～太濃會早八陣亡，但好喝好看我會直接發限動！」' }
+      };
+
+      /* ===================================================================
+       * 3. 100% OFFLINE MIXOLOGY, TAIWAN CVS & DEDICATED SYRUP DATABASE
+       *    (Caffeine values calibrated per 100ml)
+       * =================================================================== */
+      const INGREDIENTS = [
+        // 1. 烈酒基酒
+        { id: 'vodka', cat: 'spirits', name: '伏特加 Vodka', color: '#e0f2fe', abv: 40, brix: 0, ph: 6.5, bitter: 2, caf: 0, defVol: 45, brands: [
+          { name: 'Smirnoff 思美洛', price: 390, cap: 1000, tier: 'house' },
+          { name: 'ABSOLUT 絕對', price: 470, cap: 700, tier: 'craft' },
+          { name: 'Grey Goose 灰雁', price: 1050, cap: 700, tier: 'top' }
+        ]},
+        { id: 'gin', cat: 'spirits', name: '琴酒 Gin', color: '#bae6fd', abv: 43, brix: 0, ph: 6.3, bitter: 4, caf: 0, defVol: 45, brands: [
+          { name: '龐貝藍鑽 Bombay', price: 620, cap: 750, tier: 'craft' },
+          { name: 'Gordon’s 戈登', price: 420, cap: 700, tier: 'house' },
+          { name: 'Hendrick’s 亨利爵士', price: 1180, cap: 700, tier: 'top' }
+        ]},
+        { id: 'rum', cat: 'spirits', name: '蘭姆酒 Rum', color: '#fef3c7', abv: 40, brix: 0.6, ph: 6.0, bitter: 2, caf: 0, defVol: 45, brands: [
+          { name: '百加得 Bacardi', price: 460, cap: 750, tier: 'house' },
+          { name: '外交官 Diplomatico', price: 1280, cap: 700, tier: 'top' }
+        ]},
+        { id: 'tequila', cat: 'spirits', name: '龍舌蘭 Tequila', color: '#fef9c3', abv: 40, brix: 0, ph: 5.8, bitter: 4, caf: 0, defVol: 45, brands: [
+          { name: 'Espolòn 艾斯波隆', price: 690, cap: 750, tier: 'craft' },
+          { name: 'Jose Cuervo 金快活', price: 530, cap: 750, tier: 'house' }
+        ]},
+        { id: 'whisky', cat: 'spirits', name: '威士忌 Whisky', color: '#d97706', abv: 43, brix: 0, ph: 4.5, bitter: 5, caf: 0, defVol: 45, brands: [
+          { name: '百齡罈 12 年', price: 650, cap: 700, tier: 'craft' },
+          { name: '約翰走路黑牌', price: 790, cap: 700, tier: 'craft' },
+          { name: 'Kavalan 噶瑪蘭獨奏', price: 3200, cap: 700, tier: 'top' }
+        ]},
+        { id: 'brandy', cat: 'spirits', name: '白蘭地 Brandy', color: '#b45309', abv: 40, brix: 1.0, ph: 4.2, bitter: 3, caf: 0, defVol: 45, brands: [
+          { name: '軒尼詩 V.S.O.P', price: 1480, cap: 700, tier: 'top' },
+          { name: '人頭馬 V.S.O.P', price: 1380, cap: 700, tier: 'top' }
+        ]},
+        { id: 'kaoliang', cat: 'spirits', name: '金門高粱 58度', color: '#f8fafc', abv: 58, brix: 0, ph: 5.4, bitter: 7, caf: 0, defVol: 30, brands: [
+          { name: '金門高粱 白金龍 58°', price: 480, cap: 750, tier: 'house' },
+          { name: '金門高粱 戰酒黑金龍', price: 430, cap: 560, tier: 'craft' }
+        ]},
+
+        // 2. 利口酒 / 苦精
+        { id: 'bluecuracao', cat: 'liqueurs', name: '藍柑橘香甜酒', color: '#0ea5e9', abv: 20, brix: 28, ph: 5.2, bitter: 2, caf: 0, defVol: 15, brands: [{ name: 'Bols 藍柑橘', price: 460, cap: 700, tier: 'house' }]},
+        { id: 'cointreau', cat: 'liqueurs', name: '君度橙酒 Cointreau', color: '#fed7aa', abv: 40, brix: 24, ph: 5.5, bitter: 2, caf: 0, defVol: 20, brands: [{ name: 'Cointreau 君度', price: 750, cap: 700, tier: 'craft' }]},
+        { id: 'baileys', cat: 'liqueurs', name: '貝禮詩奶酒 Baileys', color: '#e7d3b8', abv: 17, brix: 20, ph: 6.6, bitter: 1, caf: 4, dairy: true, defVol: 30, brands: [{ name: 'Baileys 愛爾蘭奶酒', price: 620, cap: 700, tier: 'craft' }]},
+        { id: 'kahlua', cat: 'liqueurs', name: '卡魯哇咖啡酒', color: '#27140d', abv: 16, brix: 35, ph: 5.3, bitter: 4, caf: 12, defVol: 25, brands: [{ name: 'Kahlúa 卡魯哇', price: 560, cap: 700, tier: 'craft' }]},
+        { id: 'campari', cat: 'liqueurs', name: '金巴利 Campari', color: '#dc2626', abv: 25, brix: 24, ph: 4.1, bitter: 9, caf: 0, defVol: 25, brands: [{ name: 'Campari 義大利', price: 780, cap: 750, tier: 'craft' }]},
+        { id: 'aperol', cat: 'liqueurs', name: 'Aperol 阿佩羅', color: '#f97316', abv: 11, brix: 26, ph: 3.9, bitter: 6, caf: 0, defVol: 30, brands: [{ name: 'Aperol 義大利', price: 650, cap: 700, tier: 'craft' }]},
+        { id: 'stgermain', cat: 'liqueurs', name: '接骨木花利口酒', color: '#fef08a', abv: 20, brix: 24, ph: 3.9, bitter: 1, caf: 0, defVol: 20, brands: [{ name: 'St-Germain 聖傑曼', price: 1150, cap: 700, tier: 'top' }]},
+        { id: 'violette', cat: 'liqueurs', name: '紫羅蘭利口酒', color: '#8b5cf6', abv: 20, brix: 28, ph: 4.8, bitter: 1, caf: 0, defVol: 15, brands: [{ name: 'Giffard 紫羅蘭', price: 680, cap: 700, tier: 'craft' }]},
+        { id: 'bitters', cat: 'liqueurs', name: '安格仕苦精', color: '#450a0a', abv: 44.7, brix: 0, ph: 4.0, bitter: 10, caf: 0, defVol: 2, micro: true, brands: [{ name: 'Angostura 苦精', price: 420, cap: 200, tier: 'craft' }]},
+        { id: 'butterfly', cat: 'liqueurs', name: '蝶豆花萃取液 (遇酸變色)', color: '#2563eb', abv: 0, brix: 0, ph: 6.4, bitter: 0, caf: 0, antho: true, defVol: 25, brands: [{ name: '1shot 冷泡濃縮', price: 90, cap: 500, tier: 'craft' }]},
+
+        // 3. 🍯 糖／糖漿 (獨立分類)
+        { id: 's_simple', cat: 'syrups', name: '白砂糖漿 1:1', color: '#f8fafc', abv: 0, brix: 50, ph: 6.8, bitter: 0, caf: 0, defVol: 15, brands: [
+          { name: '台糖特砂自煮', price: 45, cap: 1000, tier: 'house' },
+          { name: 'Monin 純蔗糖漿', price: 360, cap: 700, tier: 'craft' },
+          { name: '1883 經典蔗糖', price: 440, cap: 1000, tier: 'top' }
+        ]},
+        { id: 's_demerara', cat: 'syrups', name: '二砂蔗糖漿 2:1', color: '#b45309', abv: 0, brix: 66, ph: 6.2, bitter: 0, caf: 0, defVol: 15, brands: [
+          { name: '台糖二砂自煮', price: 55, cap: 1000, tier: 'house' },
+          { name: 'Monin 原蔗糖漿', price: 380, cap: 700, tier: 'craft' }
+        ]},
+        { id: 's_honey', cat: 'syrups', name: '台灣龍眼蜂蜜水', color: '#f59e0b', abv: 0, brix: 58, ph: 4.1, bitter: 0, caf: 0, defVol: 15, brands: [
+          { name: '本土小農龍眼蜜', price: 420, cap: 700, tier: 'craft' },
+          { name: '1883 蜂蜜果露', price: 470, cap: 1000, tier: 'top' }
+        ]},
+        { id: 's_grenadine', cat: 'syrups', name: '紅石榴糖漿', color: '#e11d48', abv: 0, brix: 62, ph: 3.4, bitter: 0, caf: 0, defVol: 15, brands: [
+          { name: 'Monin 紅石榴', price: 390, cap: 700, tier: 'craft' },
+          { name: '1883 紅石榴果露', price: 460, cap: 1000, tier: 'top' }
+        ]},
+        { id: 's_elder', cat: 'syrups', name: '接骨木花糖漿', color: '#fef08a', abv: 0, brix: 56, ph: 3.6, bitter: 0, caf: 0, defVol: 15, brands: [
+          { name: 'Monin 接骨木花', price: 420, cap: 700, tier: 'craft' },
+          { name: '1883 接骨木花', price: 490, cap: 1000, tier: 'top' }
+        ]},
+        { id: 's_vanilla', cat: 'syrups', name: '香草糖漿', color: '#fde68a', abv: 0, brix: 60, ph: 5.8, bitter: 0, caf: 0, defVol: 15, brands: [
+          { name: 'Monin 香草', price: 395, cap: 700, tier: 'craft' },
+          { name: '1883 香草果露', price: 460, cap: 1000, tier: 'top' }
+        ]},
+        { id: 's_brown', cat: 'syrups', name: '手炒黑糖蜜', color: '#451a03', abv: 0, brix: 65, ph: 5.4, bitter: 1, caf: 0, defVol: 15, brands: [
+          { name: '台糖黑糖蜜', price: 85, cap: 1000, tier: 'house' },
+          { name: 'Monin 黑糖', price: 400, cap: 700, tier: 'craft' }
+        ]},
+        { id: 's_agave', cat: 'syrups', name: '有機龍舌蘭蜜', color: '#d97706', abv: 0, brix: 68, ph: 4.5, bitter: 0, caf: 0, defVol: 15, brands: [
+          { name: 'Monin 龍舌蘭蜜', price: 430, cap: 700, tier: 'craft' }
+        ]},
+        { id: 's_caramel', cat: 'syrups', name: '海鹽焦糖糖漿', color: '#92400e', abv: 0, brix: 62, ph: 5.3, bitter: 1, caf: 0, defVol: 15, brands: [
+          { name: 'Monin 海鹽焦糖', price: 410, cap: 700, tier: 'craft' },
+          { name: '1883 焦糖果露', price: 465, cap: 1000, tier: 'top' }
+        ]},
+        { id: 's_cube', cat: 'syrups', name: '蔗糖方糖 (4ml≈1顆)', color: '#f1f5f9', abv: 0, brix: 98, ph: 7.0, bitter: 0, caf: 0, defVol: 4, micro: true, brands: [
+          { name: '台糖精緻方糖', price: 48, cap: 450, tier: 'house' },
+          { name: '法國鸚鵡牌 La Perruche', price: 240, cap: 500, tier: 'top' }
+        ]},
+
+        // 4. 果汁 / 茶乳 / 蛋
+        { id: 'lemon', cat: 'juices', name: '現搾檸檬汁', color: '#fef08a', abv: 0, brix: 2.5, ph: 2.2, bitter: 2, caf: 0, defVol: 25, brands: [{ name: '屏東九如現搾', price: 160, cap: 1000, tier: 'craft' }]},
+        { id: 'lime', cat: 'juices', name: '現搾萊姆汁', color: '#d9f99d', abv: 0, brix: 2.0, ph: 2.1, bitter: 2, caf: 0, defVol: 25, brands: [{ name: '無籽萊姆現搾', price: 170, cap: 1000, tier: 'craft' }]},
+        { id: 'grapefruit', cat: 'juices', name: '葡萄柚汁', color: '#fb7185', abv: 0, brix: 9.2, ph: 3.1, bitter: 5, caf: 0, grapefruit: true, defVol: 60, brands: [{ name: '冷藏紅葡萄柚', price: 39, cap: 300, tier: 'craft' }]},
+        { id: 'orange', cat: 'juices', name: '柳橙汁', color: '#fb923c', abv: 0, brix: 9.8, ph: 3.5, bitter: 1, caf: 0, defVol: 80, brands: [{ name: '現搾柳橙原汁', price: 140, cap: 1000, tier: 'craft' }]},
+        { id: 'cranberry', cat: 'juices', name: '蔓越莓汁', color: '#be123c', abv: 0, brix: 11.2, ph: 2.7, bitter: 2, caf: 0, defVol: 60, brands: [{ name: '優鮮沛蔓越莓', price: 29, cap: 300, tier: 'house' }]},
+        { id: 'passion', cat: 'juices', name: '百香果汁', color: '#facc15', abv: 0, brix: 11.5, ph: 2.9, bitter: 1, caf: 0, defVol: 45, brands: [{ name: '埔里百香原汁', price: 180, cap: 1000, tier: 'craft' }]},
+        { id: 'pineapple', cat: 'juices', name: '鳳梨汁', color: '#fde047', abv: 0, brix: 12.8, ph: 3.5, bitter: 0, caf: 0, defVol: 60, brands: [{ name: '台農17號金鑽', price: 150, cap: 1000, tier: 'craft' }]},
+        { id: 'milk', cat: 'juices', name: '鮮奶', color: '#ffffff', abv: 0, brix: 4.8, ph: 6.7, bitter: 0, caf: 0, dairy: true, defVol: 60, brands: [{ name: '光泉全脂鮮乳', price: 32, cap: 290, tier: 'house' }]},
+        { id: 'oatmilk', cat: 'juices', name: '燕麥奶', color: '#f5efe6', abv: 0, brix: 5.5, ph: 6.9, bitter: 0, caf: 0, dairy: true, defVol: 60, brands: [{ name: 'Oatly 咖啡師', price: 165, cap: 1000, tier: 'craft' }]},
+        { id: 'cream', cat: 'juices', name: '鮮奶油', color: '#fffbeb', abv: 0, brix: 3.2, ph: 6.6, bitter: 0, caf: 0, dairy: true, defVol: 25, brands: [{ name: '鐵塔動物鮮奶油', price: 220, cap: 1000, tier: 'craft' }]},
+        { id: 'espresso', cat: 'juices', name: '冷萃義式咖啡', color: '#1c110c', abv: 0, brix: 0.4, ph: 5.0, bitter: 7, caf: 190, defVol: 30, brands: [{ name: '1shot 單品冷萃', price: 120, cap: 300, tier: 'craft' }]},
+        { id: 'eggwhite', cat: 'juices', name: '殺菌蛋白 (起泡)', color: '#f8fafc', abv: 0, brix: 0.7, ph: 8.2, bitter: 0, caf: 0, foam: true, defVol: 20, brands: [{ name: '勤億液態蛋白', price: 165, cap: 1000, tier: 'craft' }]},
+        { id: 'greentea', cat: 'juices', name: '無糖綠茶', color: '#a3e635', abv: 0, brix: 0, ph: 5.6, bitter: 3, caf: 22, defVol: 90, brands: [{ name: '現泡冷萃綠茶', price: 45, cap: 1000, tier: 'house' }]},
+
+        // 5. 超商飲料 (Carbonated automatically defaults to ✨ 最後補滿 Top-up!)
+        { id: 'soda', cat: 'cvs', name: '氣泡水', color: '#e0f2fe', abv: 0, brix: 0, ph: 4.5, bitter: 0, caf: 0, carb: true, defVol: 100, brands: [{ name: '舒味思氣泡水', price: 25, cap: 330, tier: 'house' }, { name: '聖沛黎洛', price: 49, cap: 500, tier: 'top' }]},
+        { id: 'tonic', cat: 'cvs', name: '通寧水 Tonic', color: '#f0f9ff', abv: 0, brix: 8.8, ph: 2.7, bitter: 4, caf: 0, carb: true, defVol: 100, brands: [{ name: '舒味思通寧', price: 25, cap: 330, tier: 'house' }, { name: 'Fever-Tree', price: 65, cap: 200, tier: 'top' }]},
+        { id: 'cola', cat: 'cvs', name: '可口可樂', color: '#270a05', abv: 0, brix: 10.6, ph: 2.5, bitter: 1, caf: 10, carb: true, defVol: 100, brands: [{ name: '太古可樂 330ml', price: 25, cap: 330, tier: 'house' }]},
+        { id: 'sprite', cat: 'cvs', name: '雪碧 Sprite', color: '#e0f2fe', abv: 0, brix: 10.1, ph: 3.3, bitter: 0, caf: 0, carb: true, defVol: 100, brands: [{ name: '太古雪碧 330ml', price: 25, cap: 330, tier: 'house' }]},
+        { id: 'sarsaparilla', cat: 'cvs', name: '黑松沙士', color: '#451a03', abv: 0, brix: 10.4, ph: 3.2, bitter: 1, caf: 0, carb: true, defVol: 100, brands: [{ name: '黑松沙士 330ml', price: 25, cap: 330, tier: 'house' }]},
+        { id: 'sidra', cat: 'cvs', name: '蘋果西打', color: '#fbbf24', abv: 0, brix: 10.2, ph: 3.1, bitter: 0, caf: 0, carb: true, defVol: 100, brands: [{ name: '大西洋蘋果西打', price: 25, cap: 330, tier: 'house' }]},
+        { id: 'gingerale', cat: 'cvs', name: '薑汁汽水', color: '#fde047', abv: 0, brix: 9.0, ph: 3.0, bitter: 1, caf: 0, carb: true, defVol: 100, brands: [{ name: '舒味思薑汁汽水', price: 25, cap: 330, tier: 'house' }]},
+        { id: 'microsoda', cat: 'cvs', name: '微舒打', color: '#bae6fd', abv: 0, brix: 4.5, ph: 3.6, bitter: 0, caf: 0, carb: true, defVol: 100, brands: [{ name: '味丹微舒打', price: 25, cap: 350, tier: 'house' }]},
+        { id: 'chuncha_black', cat: 'cvs', name: '純喫茶紅茶', color: '#7c2d12', abv: 0, brix: 8.6, ph: 5.1, bitter: 2, caf: 18, defVol: 100, brands: [{ name: '統一純喫茶 481ml', price: 20, cap: 481, tier: 'house' }]},
+        { id: 'chuncha_green', cat: 'cvs', name: '純喫茶綠茶', color: '#84cc16', abv: 0, brix: 7.4, ph: 5.3, bitter: 2, caf: 20, defVol: 100, brands: [{ name: '統一純喫茶綠茶', price: 20, cap: 481, tier: 'house' }]},
+        { id: 'yuancui', cat: 'cvs', name: '原萃冷萃日式綠', color: '#a3e635', abv: 0, brix: 0, ph: 5.8, bitter: 3, caf: 24, defVol: 100, brands: [{ name: '原萃冷萃 450ml', price: 35, cap: 450, tier: 'house' }]},
+        { id: 'supau', cat: 'cvs', name: '舒跑', color: '#f8fafc', abv: 0, brix: 6.2, ph: 3.4, bitter: 0, caf: 0, defVol: 100, brands: [{ name: '維他露舒跑 345ml', price: 20, cap: 345, tier: 'house' }]},
+        { id: 'pocari', cat: 'cvs', name: '寶礦力水得', color: '#f0f9ff', abv: 0, brix: 6.7, ph: 3.5, bitter: 0, caf: 0, defVol: 100, brands: [{ name: '寶礦力水得 345ml', price: 25, cap: 345, tier: 'house' }]},
+        { id: 'yakult', cat: 'cvs', name: '養樂多', color: '#fde68a', abv: 0, brix: 14.5, ph: 3.7, bitter: 0, caf: 0, dairy: true, defVol: 100, brands: [{ name: '養樂多 100ml', price: 10, cap: 100, tier: 'house' }]},
+        { id: 'puddingmilk', cat: 'cvs', name: '統一布丁風味乳', color: '#fcd34d', abv: 0, brix: 12.2, ph: 6.5, bitter: 0, caf: 0, dairy: true, defVol: 90, brands: [{ name: '統一布丁風味乳', price: 28, cap: 300, tier: 'house' }]},
+        { id: 'americano', cat: 'cvs', name: '超商美式咖啡', color: '#27140d', abv: 0, brix: 0, ph: 5.1, bitter: 6, caf: 55, defVol: 90, brands: [{ name: 'CITY CAFE 中美式', price: 35, cap: 360, tier: 'house' }]},
+        { id: 'redbull', cat: 'cvs', name: 'Red Bull 能量飲', color: '#fde047', abv: 0, brix: 11.0, ph: 3.3, bitter: 1, caf: 32, carb: true, defVol: 100, brands: [{ name: 'Red Bull 250ml', price: 59, cap: 250, tier: 'craft' }]},
+        { id: 'monster', cat: 'cvs', name: 'Monster 魔爪', color: '#a3e635', abv: 0, brix: 11.2, ph: 3.4, bitter: 1, caf: 32, carb: true, defVol: 100, brands: [{ name: 'Monster 355ml', price: 59, cap: 355, tier: 'craft' }]},
+
+        // 6. 冰塊 / 裝飾 (adds to garnish note & minimal cost)
+        { id: 'g_lime', cat: 'garnish', name: '檸檬角 / 萊姆角', color: '#84cc16', abv: 0, brix: 0, ph: 6.5, bitter: 0, caf: 0, defVol: 5, isGarnish: true, micro: true, brands: [{ name: '新鮮現切', price: 6, cap: 20, tier: 'house' }]},
+        { id: 'g_orange', cat: 'garnish', name: '乾燥柳橙片', color: '#f97316', abv: 0, brix: 0, ph: 6.5, bitter: 0, caf: 0, defVol: 5, isGarnish: true, micro: true, brands: [{ name: '手作低溫烘乾', price: 12, cap: 20, tier: 'craft' }]},
+        { id: 'g_mint', cat: 'garnish', name: '新鮮薄荷葉', color: '#22c55e', abv: 0, brix: 0, ph: 6.5, bitter: 0, caf: 0, defVol: 5, isGarnish: true, micro: true, brands: [{ name: '產地直送', price: 8, cap: 20, tier: 'house' }]},
+        { id: 'g_rosemary', cat: 'garnish', name: '炙燒迷迭香', color: '#15803d', abv: 0, brix: 0, ph: 6.5, bitter: 0, caf: 0, defVol: 5, isGarnish: true, micro: true, brands: [{ name: '迷迭香嫩枝', price: 10, cap: 20, tier: 'craft' }]},
+        { id: 'g_saltrim', cat: 'garnish', name: '鹽口杯', color: '#f8fafc', abv: 0, brix: 0, ph: 7.0, bitter: 0, caf: 0, defVol: 2, isGarnish: true, micro: true, brands: [{ name: '馬爾頓海鹽', price: 6, cap: 40, tier: 'craft' }]},
+        { id: 'g_plumrim', cat: 'garnish', name: '梅粉口杯', color: '#d97706', abv: 0, brix: 10, ph: 4.5, bitter: 0, caf: 0, defVol: 3, isGarnish: true, micro: true, brands: [{ name: '台灣甘草梅粉', price: 5, cap: 40, tier: 'house' }]},
+        { id: 'g_beans', cat: 'garnish', name: '三顆咖啡豆', color: '#27140d', abv: 0, brix: 0, ph: 6.0, bitter: 0, caf: 0, defVol: 2, isGarnish: true, micro: true, brands: [{ name: '義式深焙豆', price: 5, cap: 30, tier: 'craft' }]}
+      ];
+
+      const PRESETS = [
+        { name: '蝶豆花接骨木 Gin Tonic', tech: 'shake-topup', glass: 'highball', ice: 'big', ings: [
+          { id: 'gin', bIdx: 0, vol: 45, stage: 'base' },
+          { id: 'butterfly', bIdx: 0, vol: 25, stage: 'base' },
+          { id: 's_elder', bIdx: 0, vol: 15, stage: 'base' },
+          { id: 'lemon', bIdx: 0, vol: 20, stage: 'base' },
+          { id: 'tonic', bIdx: 0, vol: 100, stage: 'topup' }
+        ]},
+        { name: '超商微醺沙士特調', tech: 'build', glass: 'highball', ice: 'cube', ings: [
+          { id: 'rum', bIdx: 0, vol: 40, stage: 'base' },
+          { id: 'lime', bIdx: 0, vol: 15, stage: 'base' },
+          { id: 's_brown', bIdx: 0, vol: 10, stage: 'base' },
+          { id: 'sarsaparilla', bIdx: 0, vol: 120, stage: 'topup' }
+        ]},
+        { name: '高粱蜂蜜柚香氣泡', tech: 'shake-topup', glass: 'highball', ice: 'big', ings: [
+          { id: 'kaoliang', bIdx: 0, vol: 30, stage: 'base' },
+          { id: 'grapefruit', bIdx: 0, vol: 45, stage: 'base' },
+          { id: 's_honey', bIdx: 0, vol: 15, stage: 'base' },
+          { id: 'soda', bIdx: 0, vol: 100, stage: 'topup' }
+        ]},
+        { name: '氣爆示範：沙士手搖', bad: true, tech: 'shake', glass: 'highball', ice: 'cube', ings: [
+          { id: 'vodka', bIdx: 0, vol: 45, stage: 'base' },
+          { id: 'sarsaparilla', bIdx: 0, vol: 120, stage: 'base' }
+        ]}
+      ];
+
+      /* ===================================================================
+       * 4. GLOBAL STATE
+       * =================================================================== */
+      const savedCfg = lsGet('1shot_pub_cfg', {});
+      const rawWall = lsGet('1shot_pub_wall', []);
+      const state = {
+        station: '04_entrance',
+        yaw: 0, pitch: -4, fov: 74,
+        velYaw: 0, velPitch: 0,
+        walkZoomOffset: 0,
+        strafeYawOffset: 0,
+        sitting: false,
+        guidePulse: false,
+        settings: {
+          quality: 'auto', // auto | low | high
+          sens: 1.0,
+          flipEntrance: false,
+          candle: true,
+          debug: false,
+          joystick: true,
+          walkBob: 1.0,
+          footstep: true,
+          ...(savedCfg && typeof savedCfg === 'object' ? savedCfg : {})
+        },
+        cat: 'spirits',
+        drinkName: '蝶豆花接骨木 Gin Tonic',
+        tech: 'shake-topup',
+        glass: 'highball',
+        ice: 'big',
+        ings: [],
+        held: null,
+        wall: Array.isArray(rawWall) ? rawWall : []
+      };
+      state.settings.sens = Math.max(0.4, Math.min(2.2, Number(state.settings.sens) || 1.0));
+      state.settings.walkBob = Math.max(0.3, Math.min(2.0, Number(state.settings.walkBob) || 1.0));
+
+      const mkIng = (id, bIdx = 0, vol = null, stage = null) => {
+        const it = INGREDIENTS.find(x => x.id === id) || INGREDIENTS[0];
+        return {
+          uid: Math.random().toString(36).slice(2, 9),
+          id: it.id,
+          bIdx: Math.min(bIdx, it.brands.length - 1),
+          vol: vol !== null ? vol : it.defVol,
+          stage: stage !== null ? stage : (it.carb ? 'topup' : 'base')
+        };
+      };
+      state.ings = PRESETS[0].ings.map(x => mkIng(x.id, x.bIdx, x.vol, x.stage));
+
+      const toast = (msg) => {
+        const box = document.getElementById('toast-box');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s';
+          setTimeout(() => el.remove(), 260);
+        }, 2900);
+      };
+
+      function getQualityTier() {
+        return state.settings.quality === 'auto' ? detectAutoQuality() : state.settings.quality;
+      }
+
+      function computeResponsiveFov() {
+        const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        // Narrow portrait phones get wider vertical FOV so view never feels like a keyhole
+        if (aspect < 0.72) return 88;
+        if (aspect < 1.0) return 82;
+        return 72;
+      }
+
+      /* ===================================================================
+       * 5. WEB AUDIO SYNTH (RAIN + LO-FI CHILL + MIDNIGHT JAZZ RHODES)
+       * =================================================================== */
+      let audioCtx = null, masterGain = null, rainNode = null, musicTimer = null;
+      let audioMode = 'off', audioVol = 0.6;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = audioVol;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function stopAudioNodes() {
+        if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+        if (rainNode) { try { rainNode.stop(); } catch {} rainNode = null; }
+      }
+
+      function setAudioMode(mode) {
+        audioMode = mode;
+        stopAudioNodes();
+        document.querySelectorAll('#audio-modes .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        document.getElementById('vinyl-disc').classList.toggle('spin', mode !== 'off');
+        const names = { off: '靜音', rain: '台北雨夜', lofi: 'Lo-fi Chill', jazz: '深夜爵士藍調' };
+        document.getElementById('audio-now').textContent = `目前狀態：${names[mode] || '靜音'}`;
+        document.getElementById('btn-hud-audio').textContent = mode === 'off' ? '🔇' : (mode === 'rain' ? '🌧️' : mode === 'jazz' ? '🎷' : '🎵');
+        if (mode === 'off') {
+          document.querySelectorAll('#vu-row .vu-bar').forEach(b => { b.style.height = '14%'; });
+          return;
+        }
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        if (mode === 'rain') {
+          const len = ctx.sampleRate * 2;
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            last = (last + 0.03 * w) / 1.03;
+            const crackle = Math.random() > 0.9985 ? (Math.random() - 0.5) * 0.6 : 0;
+            data[i] = last * 2.5 + crackle;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 1200;
+          const g = ctx.createGain();
+          g.gain.value = 0.2;
+          src.connect(lp);
+          lp.connect(g);
+          g.connect(masterGain);
+          src.start();
+          rainNode = src;
+        } else {
+          const chords = mode === 'jazz'
+            ? [[196, 246.9, 293.7, 349.2], [220, 261.6, 329.6, 392], [146.8, 174.6, 220, 261.6], [196, 233.1, 293.7, 349.2]]
+            : [[220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 349.2], [164.8, 196, 246.9, 329.6]];
+          let idx = 0;
+          const play = () => {
+            if (!audioCtx || audioCtx.state !== 'running') return;
+            const now = audioCtx.currentTime;
+            chords[idx % chords.length].forEach((f, i) => {
+              const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+              osc.type = mode === 'jazz' ? 'sine' : 'triangle';
+              osc.frequency.value = f;
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.exponentialRampToValueAtTime(i === 0 ? 0.052 : 0.032, now + 0.14);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+              osc.connect(g);
+              g.connect(masterGain);
+              osc.start(now);
+              osc.stop(now + 2.05);
+            });
+            idx++;
+          };
+          play();
+          musicTimer = setInterval(play, mode === 'jazz' ? 1950 : 2250);
+        }
+      }
+
+      // Only animate VU bars while playing & console modal is visible
+      setInterval(() => {
+        if (audioMode === 'off') return;
+        if (!document.getElementById('modal-audio').classList.contains('open')) return;
+        document.querySelectorAll('#vu-row .vu-bar').forEach(b => {
+          b.style.height = `${22 + Math.random() * 76}%`;
+        });
+      }, 150);
+
+      let footNoiseBuf = null;
+      function playFootstep(isRightFoot, intensity = 1) {
+        if (!state.settings.footstep) return;
+        const ctx = ensureAudio();
+        if (!ctx || ctx.state !== 'running') return;
+        const now = ctx.currentTime;
+
+        if (!footNoiseBuf) {
+          const len = Math.floor(ctx.sampleRate * 0.065);
+          footNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = footNoiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+          }
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = footNoiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = isRightFoot ? 620 : 520;
+        bp.Q.value = 1.6;
+        const ng = ctx.createGain();
+        const amp = Math.max(0.03, Math.min(0.18, 0.11 * intensity));
+        ng.gain.setValueAtTime(amp, now);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(masterGain);
+        src.start(now);
+
+        const osc = ctx.createOscillator();
+        const og = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isRightFoot ? 115 : 96, now);
+        osc.frequency.exponentialRampToValueAtTime(46, now + 0.07);
+        og.gain.setValueAtTime(amp * 1.15, now);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        osc.connect(og);
+        og.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      /* ===================================================================
+       * 6. PROCEDURAL FALLBACK PANORAMA & CROSS-DEVICE WEBGL 1.0 RENDERER
+       *    (NPOT-Safe: CLAMP_TO_EDGE + LINEAR + Canvas2D Auto-Fallback)
+       * =================================================================== */
+      function buildProceduralPano(stationId) {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 0, 512);
+        bg.addColorStop(0, '#06090f');
+        bg.addColorStop(0.5, '#111827');
+        bg.addColorStop(1, '#070a10');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1024, 512);
+
+        const glow = (x, y, r, color) => {
+          const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+          g.addColorStop(0, color);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        if (stationId === '02_workstation') {
+          glow(90, 210, 140, 'rgba(240,182,94,0.45)');
+          glow(934, 210, 140, 'rgba(240,182,94,0.45)');
+          ctx.fillStyle = '#0d1118';
+          ctx.fillRect(0, 320, 1024, 192);
+          ctx.fillStyle = 'rgba(47,140,255,0.5)';
+          ctx.fillRect(0, 330, 1024, 6);
+          glow(512, 340, 210, 'rgba(47,140,255,0.28)');
+        } else if (stationId === '04_entrance') {
+          glow(200, 240, 150, 'rgba(47,140,255,0.28)');
+          glow(824, 240, 150, 'rgba(47,140,255,0.28)');
+          glow(260, 290, 80, 'rgba(240,182,94,0.42)');
+          glow(620, 210, 120, 'rgba(240,182,94,0.32)');
+        } else if (stationId === '03_lounge_tables') {
+          glow(220, 220, 150, 'rgba(47,140,255,0.38)');
+          glow(512, 320, 90, 'rgba(240,182,94,0.34)');
+          glow(850, 250, 110, 'rgba(240,182,94,0.36)');
+        } else {
+          glow(240, 220, 160, 'rgba(47,140,255,0.44)');
+          glow(310, 200, 120, 'rgba(240,182,94,0.34)');
+          ctx.fillStyle = '#0e1420';
+          ctx.fillRect(110, 260, 320, 110);
+          ctx.fillStyle = '#2f8cff';
+          ctx.fillRect(110, 272, 320, 5);
+          ctx.font = 'italic 800 34px Georgia, serif';
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillText('1shot', 195, 195);
+        }
+        return c;
+      }
+
+      const panoCanvas = document.getElementById('pano-canvas');
+      const panoFallback = document.getElementById('pano-fallback');
+      let gl = null, program = null, uYaw, uPitch, uRoll, uFov, uAspect, uFlipX, uTex, panoTex = null;
+      let usingFallback2D = false, maxTexSize = 2048;
+      const imageCache = {}; // stationId -> { source, isReal }
+      const pendingLoads = {}; // stationId -> Array<cb>
+
+      function switchToFallback2D() {
+        if (usingFallback2D) return;
+        usingFallback2D = true;
+        panoCanvas.style.display = 'none';
+        panoFallback.style.display = 'block';
+        resizeCanvas();
+      }
+
+      function initWebGL1() {
+        try {
+          gl = panoCanvas.getContext('webgl', { antialias: getQualityTier() !== 'low', alpha: false })
+            || panoCanvas.getContext('experimental-webgl');
+          if (!gl) return false;
+          maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+
+          const vsSrc = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.0,1.0); }`;
+          const fsSrc = `
+            precision mediump float;
+            varying vec2 vUv;
+            uniform sampler2D uTex;
+            uniform float uYaw, uPitch, uRoll, uFov, uAspect, uFlipX;
+            const float PI = 3.14159265359;
+            void main() {
+              vec2 ndc = vUv * 2.0 - 1.0;
+              float tanHalf = tan(radians(uFov) * 0.5);
+              vec3 dir = normalize(vec3(ndc.x * tanHalf * uAspect, ndc.y * tanHalf, -1.0));
+              float cr = cos(radians(uRoll)), sr = sin(radians(uRoll));
+              dir.xy = vec2(dir.x * cr - dir.y * sr, dir.x * sr + dir.y * cr);
+              float cp = cos(radians(uPitch)), sp = sin(radians(uPitch));
+              dir = vec3(dir.x, dir.y * cp - dir.z * sp, dir.y * sp + dir.z * cp);
+              float cy = cos(radians(-uYaw)), sy = sin(radians(-uYaw));
+              dir = vec3(dir.x * cy + dir.z * sy, dir.y, -dir.x * sy + dir.z * cy);
+              float u = atan(dir.x, -dir.z) / (2.0 * PI) + 0.5;
+              if (uFlipX > 0.5) u = 1.0 - u;
+              float v = 0.5 - asin(clamp(dir.y, -1.0, 1.0)) / PI;
+              gl_FragColor = texture2D(uTex, vec2(fract(u), clamp(v, 0.002, 0.998)));
+            }`;
+
+          const compile = (type, src) => {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+            return s;
+          };
+          program = gl.createProgram();
+          gl.attachShader(program, compile(gl.VERTEX_SHADER, vsSrc));
+          gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fsSrc));
+          gl.linkProgram(program);
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Link failed');
+          gl.useProgram(program);
+
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(program, 'aPos');
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+          uYaw = gl.getUniformLocation(program, 'uYaw');
+          uPitch = gl.getUniformLocation(program, 'uPitch');
+          uRoll = gl.getUniformLocation(program, 'uRoll');
+          uFov = gl.getUniformLocation(program, 'uFov');
+          uAspect = gl.getUniformLocation(program, 'uAspect');
+          uFlipX = gl.getUniformLocation(program, 'uFlipX');
+          uTex = gl.getUniformLocation(program, 'uTex');
+          gl.uniform1i(uTex, 0);
+
+          panoTex = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, panoTex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.clearColor(0.02, 0.03, 0.05, 1.0);
+          return true;
+        } catch {
+          gl = null;
+          return false;
+        }
+      }
+
+      if (!initWebGL1()) switchToFallback2D();
+
+      panoCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
+      panoCanvas.addEventListener('webglcontextrestored', () => {
+        if (initWebGL1() && imageCache[state.station]) {
+          uploadSafeTexture(imageCache[state.station].source);
+        } else {
+          switchToFallback2D();
+        }
+      });
+
+      function prepareTextureCanvas(source, forcedCapW) {
+        const tier = getQualityTier();
+        const capW = Math.min(maxTexSize, forcedCapW || (tier === 'low' ? 2048 : 4096));
+        const w = source.naturalWidth || source.width || 1024;
+        const h = source.naturalHeight || source.height || 512;
+        const scale = w > capW ? capW / w : 1;
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.floor(w * scale));
+        off.height = Math.max(1, Math.floor(h * scale));
+        off.getContext('2d').drawImage(source, 0, 0, off.width, off.height);
+        return off;
+      }
+
+      function uploadSafeTexture(source) {
+        if (usingFallback2D || !gl || !panoTex || gl.isContextLost()) return;
+        const tryUpload = (capW) => {
+          const safe = prepareTextureCanvas(source, capW);
+          while (gl.getError() !== gl.NO_ERROR) {}
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, panoTex);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, safe);
+          return gl.getError() === gl.NO_ERROR;
+        };
+        try {
+          if (!tryUpload(null)) {
+            // Retry once at lower resolution (2048px) for low-VRAM GPUs before giving up to 2D
+            if (!tryUpload(2048)) switchToFallback2D();
+          }
+        } catch {
+          // Includes SecurityError when opened directly via file://
+          switchToFallback2D();
+        }
+      }
+
+      function loadStationImage(stationId, cb) {
+        if (imageCache[stationId]) { cb(imageCache[stationId]); return; }
+        if (pendingLoads[stationId]) { pendingLoads[stationId].push(cb); return; }
+        pendingLoads[stationId] = [cb];
+
+        const finish = (entry) => {
+          imageCache[stationId] = entry;
+          const cbs = pendingLoads[stationId] || [];
+          delete pendingLoads[stationId];
+          cbs.forEach(fn => fn(entry));
+        };
+
+        const primarySrc = STATIONS[stationId].file;
+        const altSrc = primarySrc.endsWith('.JPG') ? primarySrc.slice(0, -4) + '.jpg' : '';
+
+        const tryLoad = (src, allowFallbackExt) => {
+          const img = new Image();
+          img.onload = () => finish({ source: img, isReal: true });
+          img.onerror = () => {
+            if (allowFallbackExt && altSrc) {
+              tryLoad(altSrc, false);
+            } else {
+              const proc = buildProceduralPano(stationId);
+              document.getElementById('preview-badge').classList.add('show');
+              finish({ source: proc, isReal: false });
+            }
+          };
+          img.src = src;
+        };
+        tryLoad(primarySrc, true);
+      }
+
+      function lazyPreloadOthers(currentId) {
+        if (getQualityTier() === 'low') return;
+        Object.keys(STATIONS).forEach(id => {
+          if (id !== currentId && !imageCache[id]) {
+            loadStationImage(id, () => {});
+          }
+        });
+      }
+
+      function resizeCanvas() {
+        const tier = getQualityTier();
+        const maxDpr = tier === 'low' ? 1.0 : (tier === 'high' ? 2.0 : 1.5);
+        const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (usingFallback2D) {
+          panoFallback.width = w;
+          panoFallback.height = h;
+        } else {
+          panoCanvas.width = w;
+          panoCanvas.height = h;
+          if (gl && !gl.isContextLost()) gl.viewport(0, 0, w, h);
+        }
+      }
+      window.addEventListener('resize', () => { resizeCanvas(); state.fov = computeResponsiveFov(); });
+      window.addEventListener('orientationchange', () => setTimeout(() => { resizeCanvas(); state.fov = computeResponsiveFov(); }, 150));
+      resizeCanvas();
+      state.fov = computeResponsiveFov();
+
+      /* ===================================================================
+       * 7. 3D-ANCHORED HOTSPOTS WITH SAFE PHONE EDGE-CLAMPING
+       * =================================================================== */
+      const hotspotLayer = document.getElementById('hotspot-layer');
+      let activeHotspotEls = [], camTarget = null;
+      const effectiveYaw = y => (state.station === '04_entrance' && state.settings.flipEntrance) ? -y : y;
+
+      function projectHotspot(yawDeg, pitchDeg, elWidth, cam = null) {
+        const W = window.innerWidth, H = window.innerHeight;
+        const aspect = W / Math.max(1, H), f = Math.PI / 180;
+        const camYaw = cam ? cam.yaw : state.yaw;
+        const camPitch = cam ? cam.pitch : state.pitch;
+        const camFov = cam ? cam.fov : state.fov;
+        const camRoll = cam ? cam.roll : 0;
+        const lon = yawDeg * f, lat = pitchDeg * f;
+        const x = Math.cos(lat) * Math.sin(lon);
+        const y = Math.sin(lat);
+        const z = -Math.cos(lat) * Math.cos(lon);
+        const cy = Math.cos(camYaw * f), sy = Math.sin(camYaw * f);
+        const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+        const cp = Math.cos(-camPitch * f), sp = Math.sin(-camPitch * f);
+        const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+        if (z2 >= -0.08) return null;
+        const cr = Math.cos(-camRoll * f), sr = Math.sin(-camRoll * f);
+        const x3 = x1 * cr - y2 * sr, y3 = x1 * sr + y2 * cr;
+        const tanHalf = Math.tan(camFov * f * 0.5);
+        const ndcX = (x3 / -z2) / (tanHalf * aspect);
+        const ndcY = (y3 / -z2) / tanHalf;
+        if (Math.abs(ndcX) > 1.08 || Math.abs(ndcY) > 1.08) return null;
+        const padX = Math.max(58, Math.min(110, (elWidth || 120) * 0.5 + 10));
+        const bottomPad = state.sitting ? 148 : 104;
+        let sx = (ndcX * 0.5 + 0.5) * W;
+        let syPos = (0.5 - ndcY * 0.5) * H;
+        sx = Math.max(padX, Math.min(W - padX, sx));
+        syPos = Math.max(76, Math.min(H - bottomPad, syPos));
+        return { x: sx, y: syPos };
+      }
+
+      function rebuildHotspots() {
+        hotspotLayer.innerHTML = '';
+        activeHotspotEls = [];
+        STATIONS[state.station].hotspots.forEach(hs => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `hotspot ${hs.kind}`;
+          if (hs.kind === 'npc' && state.held && state.held.reviews[hs.npcId]) btn.classList.add('done');
+          if (state.guidePulse && hs.guide) btn.classList.add('pulse-guide');
+
+          let label = hs.label;
+          if (hs.kind === 'npc' && state.held) {
+            label = state.held.reviews[hs.npcId] ? `${NPCS[hs.npcId].name}（已喝）` : `🥂 端給${NPCS[hs.npcId].name}`;
+          }
+          btn.innerHTML = `<span class="dot"></span><span class="hs-label">${escHtml(label)}</span>`;
+          btn.addEventListener('click', e => { e.stopPropagation(); handleHotspot(hs); });
+          hotspotLayer.appendChild(btn);
+          activeHotspotEls.push({ hs, el: btn });
+        });
+      }
+
+      function updateStationUI() {
+        const st = STATIONS[state.station];
+        document.getElementById('hud-station-name').textContent = st.name;
+        document.getElementById('hud-station-sub').textContent = st.sub;
+        document.querySelectorAll('.mm-node').forEach(n => n.classList.toggle('active', n.dataset.station === state.station));
+
+        const btn = document.getElementById('btn-main-craft');
+        const t = document.getElementById('main-craft-title');
+        const sub = document.getElementById('main-craft-sub');
+        if (state.station === '02_workstation') {
+          btn.className = 'ready';
+          t.textContent = '🍸 開始調酒';
+          sub.textContent = '開啟 1shot 半透明調酒工作台';
+        } else {
+          btn.className = 'locked';
+          t.textContent = '🔒 繞進吧台工作區';
+          sub.textContent = st.routeHint;
+        }
+        const drinkBtn = document.getElementById('btn-hud-drink');
+        drinkBtn.style.display = state.held ? 'inline-flex' : 'none';
+        drinkBtn.classList.toggle('has-badge', !!state.held);
+        rebuildHotspots();
+      }
+
+      function goToStation(targetId) {
+        if (!STATIONS[targetId] || targetId === state.station) return;
+        const curtain = document.getElementById('fade-curtain');
+        curtain.classList.add('active');
+        state.sitting = false;
+        document.body.classList.remove('is-sitting');
+        document.getElementById('btn-stand').classList.remove('show');
+        state.guidePulse = false;
+
+        setTimeout(() => {
+          state.station = targetId;
+          const st = STATIONS[targetId];
+          state.yaw = st.defaultYaw;
+          state.pitch = st.defaultPitch;
+          state.fov = computeResponsiveFov();
+          state.velYaw = 0;
+          state.velPitch = 0;
+          state.walkZoomOffset = 0;
+          state.strafeYawOffset = 0;
+          if (typeof resetJoystick === 'function') resetJoystick();
+          if (typeof walkNavCooldown !== 'undefined') walkNavCooldown = 1.2;
+          camTarget = null;
+          loadStationImage(targetId, entry => {
+            if (!usingFallback2D) uploadSafeTexture(entry.source);
+            updateStationUI();
+            setTimeout(() => curtain.classList.remove('active'), 80);
+          });
+        }, 260);
+      }
+
+      function handleHotspot(hs) {
+        if (hs.kind === 'nav') { goToStation(hs.target); return; }
+        if (hs.kind === 'craft' || hs.action === 'openLab') { openLab(); return; }
+        if (hs.action === 'openWall') { openWall(); return; }
+        if (hs.action === 'openAudio') { openModal('modal-audio'); return; }
+        if (hs.action === 'openSpirits') { openSpiritsRef(); return; }
+        if (hs.action === 'toggleRain') {
+          const next = audioMode === 'rain' ? 'off' : 'rain';
+          setAudioMode(next);
+          toast(next === 'rain' ? '🌧️ 已開啟台北雨夜環境音' : '🔇 已關閉雨聲');
+          return;
+        }
+        if (hs.action === 'entranceNote') { toast('🌧️ 雨夜台北巷弄 · 推門走進 1shot 吧台'); return; }
+        if (hs.action === 'sitBar' || hs.action === 'sitTable') {
+          state.sitting = true;
+          document.body.classList.add('is-sitting');
+          document.getElementById('btn-stand').classList.add('show');
+          camTarget = { yaw: effectiveYaw(hs.yaw), pitch: hs.action === 'sitBar' ? -10 : -14 };
+          state.fov = Math.max(54, computeResponsiveFov() - 12);
+          return;
+        }
+        if (hs.kind === 'npc') openNpcModal(hs.npcId, hs);
+      }
+
+      document.getElementById('btn-main-craft').addEventListener('click', () => {
+        if (state.station === '02_workstation') { openLab(); return; }
+        const guide = STATIONS[state.station].hotspots.find(h => h.guide);
+        if (guide) {
+          state.guidePulse = true;
+          rebuildHotspots();
+          camTarget = { yaw: effectiveYaw(guide.yaw), pitch: guide.pitch };
+          toast(`💡 ${STATIONS[state.station].routeHint}`);
+        }
+      });
+
+      document.getElementById('btn-stand').addEventListener('click', () => {
+        state.sitting = false;
+        document.body.classList.remove('is-sitting');
+        document.getElementById('btn-stand').classList.remove('show');
+        state.fov = computeResponsiveFov();
+      });
+
+      document.querySelectorAll('.mm-node').forEach(b => b.addEventListener('click', () => goToStation(b.dataset.station)));
+
+      // Drag & Pinch Controls (with stuck-pointer & pause-inertia guards)
+      const panoWrap = document.getElementById('pano-wrap');
+      const pointers = new Map();
+      let lastPinch = null, lastMoveTime = 0;
+
+      const clearPointers = () => {
+        pointers.clear();
+        lastPinch = null;
+        state.velYaw = 0;
+        state.velPitch = 0;
+        if (typeof resetJoystick === 'function') resetJoystick();
+        if (typeof walkKeys !== 'undefined') walkKeys.clear();
+      };
+      window.addEventListener('blur', clearPointers);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearPointers();
+        if (!audioCtx) return;
+        if (document.hidden) audioCtx.suspend().catch(() => {});
+        else if (audioMode !== 'off') audioCtx.resume().catch(() => {});
+      });
+
+      panoWrap.addEventListener('pointerdown', e => {
+        if (e.target.closest('.hotspot') || e.target.closest('#joy-wrap')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        camTarget = null;
+        state.velYaw = 0;
+        state.velPitch = 0;
+        lastMoveTime = performance.now();
+        if (pointers.size === 2) {
+          const p = Array.from(pointers.values());
+          lastPinch = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        }
+      });
+      window.addEventListener('pointermove', e => {
+        if (!pointers.has(e.pointerId)) return;
+        const prev = pointers.get(e.pointerId);
+        const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        lastMoveTime = performance.now();
+        if (pointers.size === 2) {
+          const p = Array.from(pointers.values());
+          const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+          if (lastPinch !== null) state.fov = Math.max(46, Math.min(100, state.fov - (d - lastPinch) * 0.14));
+          lastPinch = d;
+        } else if (pointers.size === 1) {
+          const sc = (state.fov / 72) * 0.16 * state.settings.sens;
+          state.yaw = normYaw(state.yaw - dx * sc);
+          state.pitch = Math.max(-72, Math.min(72, state.pitch + dy * sc));
+          state.velYaw = -dx * sc * 0.5;
+          state.velPitch = dy * sc * 0.5;
+        }
+      });
+      const endPtr = e => {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) lastPinch = null;
+        if (pointers.size === 0 && performance.now() - lastMoveTime > 90) {
+          state.velYaw = 0;
+          state.velPitch = 0;
+        }
+      };
+      window.addEventListener('pointerup', endPtr);
+      window.addEventListener('pointercancel', endPtr);
+      panoWrap.addEventListener('wheel', e => {
+        e.preventDefault();
+        state.fov = Math.max(46, Math.min(100, state.fov + e.deltaY * 0.04));
+      }, { passive: false });
+
+      /* ===================================================================
+       * 8. CHEMISTRY, COST, DRUG/HEALTH CAUTION & TOXIC JUDGES ENGINE
+       * =================================================================== */
+      const hexToRgb = h => {
+        const n = parseInt(h.replace('#', ''), 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      };
+      const rgbToHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+
+      function computeStats() {
+        let cost = 0, rawVol = 0, baseVol = 0, alcVol = 0, sugarG = 0, cafMg = 0, bitterSum = 0, phNum = 0;
+        let r = 0, g = 0, b = 0;
+        let hasAntho = false, hasDairy = false, hasFoam = false, hasFizz = false, hasBaseFizz = false;
+        let hasGrapefruit = false, hasTopShelf = false, hasCvs = false;
+
+        const rows = state.ings.map(inst => {
+          const it = INGREDIENTS.find(x => x.id === inst.id) || INGREDIENTS[0];
+          const br = it.brands[inst.bIdx] || it.brands[0];
+          const vol = Math.max(1, Number(inst.vol) || 1);
+          const itemCost = (vol / br.cap) * br.price;
+          cost += itemCost;
+          if (!it.isGarnish) {
+            rawVol += vol;
+            if (inst.stage === 'base') baseVol += vol;
+            alcVol += vol * (it.abv / 100);
+            sugarG += (vol / 100) * it.brix;
+            cafMg += (vol / 100) * it.caf;
+            bitterSum += it.bitter * vol;
+            phNum += it.ph * vol;
+            const rgb = hexToRgb(it.color);
+            r += rgb.r * vol;
+            g += rgb.g * vol;
+            b += rgb.b * vol;
+          }
+          if (it.antho) hasAntho = true;
+          if (it.dairy) hasDairy = true;
+          if (it.foam) hasFoam = true;
+          if (it.grapefruit) hasGrapefruit = true;
+          if (it.carb) { hasFizz = true; if (inst.stage === 'base') hasBaseFizz = true; }
+          if (br.tier === 'top') hasTopShelf = true;
+          if (it.cat === 'cvs') hasCvs = true;
+          return { inst, it, br, vol, itemCost };
+        });
+
+        const dilMap = { 'shake': 0.25, 'shake-topup': 0.20, 'stir': 0.18, 'stir-topup': 0.15, 'build': 0.10, 'float': 0.06 };
+        const dilFactor = dilMap[state.tech] ?? 0.18;
+        const dilVol = state.tech.endsWith('-topup') ? baseVol * dilFactor : (baseVol || rawVol) * dilFactor;
+        const totalVol = rawVol + dilVol;
+        const abv = totalVol > 0 ? (alcVol / totalVol) * 100 : 0;
+        const brix = totalVol > 0 ? (sugarG / totalVol) * 100 : 0;
+        const ph = rawVol > 0 ? phNum / rawVol : 6.5;
+        const bitter = rawVol > 0 ? bitterSum / rawVol : 0;
+        const price = cost > 0 ? Math.ceil((cost / 0.26) / 10) * 10 : 0;
+        const profit = Math.max(0, price - cost);
+        const marginPct = price > 0 ? Math.round((profit / price) * 100) : 0;
+
+        const isShake = state.tech === 'shake' || state.tech === 'shake-topup';
+        const reactAntho = hasAntho && ph < 4.8;
+        const reactCurdle = hasDairy && ph < 4.7;
+        const reactFoam = hasFoam && isShake;
+        const reactExplosion = hasBaseFizz && isShake;
+        const reactFizzTopup = hasFizz && !reactExplosion;
+        const highCafAlc = cafMg >= 30 && abv >= 6;
+
+        let colorHex = rawVol > 0 ? rgbToHex(r / rawVol, g / rawVol, b / rawVol) : '#2f8cff';
+        if (reactAntho) colorHex = ph < 3.4 ? '#ec4899' : '#a855f7';
+
+        return {
+          name: (state.drinkName || '1shot 特調').trim(),
+          tech: state.tech, glass: state.glass, ice: state.ice,
+          rows, rawVol, totalVol, abv, brix, ph, bitter, cafMg, cost, price, profit, marginPct,
+          colorHex, reactAntho, reactCurdle, reactFoam, reactExplosion, reactFizzTopup,
+          hasFizz, hasGrapefruit, hasTopShelf, hasCvs, highCafAlc, isFloat: state.tech === 'float'
+        };
+      }
+
+      function judgeDrink(npcId, s) {
+        if (npcId === 'lin') {
+          if (s.hasGrapefruit && s.abv > 5) return { score: 45, verdict: '葡萄柚交互作用警示', quote: '這杯有葡萄柚！如果客人正在吃降血脂藥 (Statin) 或部分血壓藥，肝臟代謝會被干擾喔，記得主動提醒。' };
+          if (s.highCafAlc) return { score: 38, verdict: '咖啡因遮蔽醉意', quote: `咖啡因 ${Math.round(s.cafMg)}mg 配 ${s.abv.toFixed(1)}% 酒精，會騙大腦以為沒醉，心悸加斷片風險超高。` };
+          if (s.reactCurdle) return { score: 34, verdict: '酸奶凝結', quote: `pH ${s.ph.toFixed(1)} 撞上乳蛋白直接凝乳，雖然沒毒但畫面太挑戰我的腸胃了。` };
+          if (s.brix > 15) return { score: 52, verdict: '糖分炸彈', quote: `甜度 ${s.brix.toFixed(1)}°Bx，喝這杯胰島素要加班，隔天宿醉頭痛指數拉滿。` };
+          return { score: 88, verdict: '代謝合格', quote: `ABV ${s.abv.toFixed(1)}%、pH ${s.ph.toFixed(1)}，沒有危險交互作用，算你有良心。` };
+        }
+        if (npcId === 'chen') {
+          if (s.reactExplosion) return { score: 24, verdict: '氣泡死透', quote: '氣全噴光了，只剩死甜糖水，重做。' };
+          if (s.reactCurdle) return { score: 32, verdict: '口感災難', quote: '一塊一塊的絮狀沉澱，這連當甜點都嫌糟。' };
+          if (s.brix > 16) return { score: 48, verdict: '甜到鎖喉', quote: `甜度 ${s.brix.toFixed(1)}°Bx 酸度壓不住，喝兩口就膩了。` };
+          if (s.reactFoam) return { score: 93, verdict: '絲絨平衡', quote: '蛋白泡沫把酸甜包得很圓潤，這杯可以賣！' };
+          return { score: 84, verdict: '平衡不錯', quote: `甜度 ${s.brix.toFixed(1)}°Bx 配 pH ${s.ph.toFixed(1)}，香氣有撐住。` };
+        }
+        if (npcId === 'wang') {
+          if (s.hasTopShelf && s.hasCvs) return { score: 36, verdict: '燒錢暴怒', quote: `頂級酒拿去套超商飲料？成本 $${s.cost.toFixed(0)}，明天你自己付房租！` };
+          if (s.cost > 120) return { score: 54, verdict: '成本太高', quote: `單杯成本 $${s.cost.toFixed(0)}，建議售價要 $${s.price}，客人會嚇跑。` };
+          if (s.cost < 42 && s.abv >= 5) return { score: 95, verdict: '毛利神調', quote: `成本只要 $${s.cost.toFixed(0)}，毛利 ${s.marginPct}%！這種台灣超商神配方多來幾杯！` };
+          return { score: 82, verdict: '毛利合理', quote: `成本 $${s.cost.toFixed(0)}、賣 $${s.price}，這數字可以上架。` };
+        }
+        if (npcId === 'kai') {
+          if (s.reactExplosion) return { score: 15, verdict: '氣爆笑爆', quote: '哈哈哈你真的拿雪克杯手搖氣泡飲喔！整間吧台都是你的泡沫啦！' };
+          if (s.abv < 8) return { score: 58, verdict: '不夠買醉', quote: `才 ${s.abv.toFixed(1)}%？這喝起來像宵夜飲料，再給我補 15ml 基酒。` };
+          if (s.reactFizzTopup) return { score: 91, verdict: 'Top-up 滿分', quote: `氣泡最後補滿很到位，${s.abv.toFixed(1)}% 喝起來有夠爽！` };
+          return { score: 83, verdict: '夠味過關', quote: '這杯買醉效率不錯，晚上繼續！' };
+        }
+        // min
+        if (s.reactExplosion) return { score: 22, verdict: '沒氣糖水', quote: '像昨天沒鎖緊蓋子的汽水，重調啦～' };
+        if (s.abv > 22) return { score: 46, verdict: '太烈怕怕', quote: `這杯 ${s.abv.toFixed(1)}% 喝完我明天早八直接陣亡耶！` };
+        if (s.bitter >= 4.5) return { score: 50, verdict: '太苦了', quote: '嗚好苦喔，我比較喜歡甜甜果香或蜂蜜那種。' };
+        if (s.reactAntho) return { score: 96, verdict: '爆款美色', quote: '天啊這個紫粉色漸層超美！直接拍起來發限動！' };
+        return { score: 86, verdict: '順口好喝', quote: '喝起來很順耶！沒有嗆辣酒感，推推！' };
+      }
+
+      /* ===================================================================
+       * 9. WORKSTATION UI
+       * =================================================================== */
+      function openLab() {
+        renderPresets();
+        renderCatalog();
+        renderIngRows();
+        updateLabMetrics();
+        document.getElementById('lab-name').value = state.drinkName;
+        document.getElementById('lab-tech').value = state.tech;
+        document.getElementById('lab-glass').value = state.glass;
+        document.getElementById('lab-ice').value = state.ice;
+        openModal('modal-lab');
+      }
+
+      function renderPresets() {
+        const bar = document.getElementById('preset-bar');
+        bar.innerHTML = PRESETS.map((p, i) =>
+          `<button type="button" class="preset-chip ${p.bad ? 'bad' : ''}" data-p="${i}">${p.bad ? '⚠️ ' : '✨ '}${escHtml(p.name)}</button>`
+        ).join('');
+        bar.querySelectorAll('.preset-chip').forEach(b => b.addEventListener('click', () => {
+          const p = PRESETS[Number(b.dataset.p)];
+          state.drinkName = p.name;
+          state.tech = p.tech;
+          state.glass = p.glass;
+          state.ice = p.ice;
+          state.ings = p.ings.map(x => mkIng(x.id, x.bIdx, x.vol, x.stage));
+          document.getElementById('lab-name').value = state.drinkName;
+          document.getElementById('lab-tech').value = state.tech;
+          document.getElementById('lab-glass').value = state.glass;
+          document.getElementById('lab-ice').value = state.ice;
+          renderIngRows();
+          updateLabMetrics();
+        }));
+      }
+
+      function renderCatalog() {
+        const list = document.getElementById('catalog-list');
+        const items = INGREDIENTS.filter(x => x.cat === state.cat);
+        list.innerHTML = items.map(it => `
+          <button type="button" class="cat-card" data-add="${escHtml(it.id)}">
+            <div class="cat-name"><span class="swatch" style="background:${it.color}"></span><span>${escHtml(it.name)}</span></div>
+            <div class="cat-meta"><span>${it.abv > 0 ? `ABV ${it.abv}%` : `糖 ${it.brix}g`}</span><span>${it.carb ? '🫧 後加' : `+${it.defVol}ml`}</span></div>
+          </button>`).join('');
+        list.querySelectorAll('.cat-card').forEach(c => c.addEventListener('click', () => {
+          const it = INGREDIENTS.find(x => x.id === c.dataset.add);
+          if (!it) return;
+          state.ings.push(mkIng(it.id));
+          renderIngRows();
+          updateLabMetrics();
+          if (it.carb) toast(`🫧 已加入「${it.name}」，自動設為 ✨ 最後補滿`);
+        }));
+      }
+
+      function renderIngRows() {
+        const box = document.getElementById('ing-rows');
+        if (!state.ings.length) {
+          box.innerHTML = '<div style="padding:18px; text-align:center; color:var(--muted); font-size:12px;">尚未加入材料，請從上方分類點選。</div>';
+          return;
+        }
+        box.innerHTML = state.ings.map(inst => {
+          const it = INGREDIENTS.find(x => x.id === inst.id) || INGREDIENTS[0];
+          const br = it.brands[inst.bIdx] || it.brands[0];
+          const cost = ((inst.vol / br.cap) * br.price).toFixed(1);
+          const stepAmt = it.micro ? 1 : 5;
+          return `
+            <div class="ing-row">
+              <div class="ing-row-head">
+                <div class="ing-row-name"><span class="swatch" style="background:${it.color}"></span><span>${escHtml(it.name)}</span><span style="font-size:10.5px; color:var(--amber);">$${cost}</span></div>
+                <button type="button" class="btn-del" data-del="${escHtml(inst.uid)}" aria-label="移除${escHtml(it.name)}" style="background:none; border:none; color:#fda4af; font-size:16px; font-weight:800; min-width:40px; min-height:40px; cursor:pointer;">✕</button>
+              </div>
+              <div class="ing-row-ctrl">
+                <select class="sel-brand" data-uid="${escHtml(inst.uid)}">
+                  ${it.brands.map((b, i) => `<option value="${i}" ${i === inst.bIdx ? 'selected' : ''}>${escHtml(b.name)} ($${b.price})</option>`).join('')}
+                </select>
+                ${it.isGarnish ? '' : `<button type="button" class="stage-pill ${inst.stage === 'topup' ? 'topup' : ''}" data-stage="${escHtml(inst.uid)}">${inst.stage === 'topup' ? '✨ 最後補滿' : '主體一起調'}</button>`}
+                <div class="vol-step">
+                  <button type="button" data-step="${escHtml(inst.uid)}" data-d="-${stepAmt}" aria-label="減少容量">−</button>
+                  <span>${inst.vol}ml</span>
+                  <button type="button" data-step="${escHtml(inst.uid)}" data-d="${stepAmt}" aria-label="增加容量">+</button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        box.querySelectorAll('.btn-del').forEach(b => b.addEventListener('click', () => {
+          state.ings = state.ings.filter(x => x.uid !== b.dataset.del);
+          renderIngRows();
+          updateLabMetrics();
+        }));
+        box.querySelectorAll('.sel-brand').forEach(sel => sel.addEventListener('change', () => {
+          const t = state.ings.find(x => x.uid === sel.dataset.uid);
+          if (t) { t.bIdx = Number(sel.value); renderIngRows(); updateLabMetrics(); }
+        }));
+        box.querySelectorAll('.stage-pill').forEach(b => b.addEventListener('click', () => {
+          const t = state.ings.find(x => x.uid === b.dataset.stage);
+          if (t) { t.stage = t.stage === 'topup' ? 'base' : 'topup'; renderIngRows(); updateLabMetrics(); }
+        }));
+        box.querySelectorAll('.vol-step button').forEach(b => b.addEventListener('click', () => {
+          const t = state.ings.find(x => x.uid === b.dataset.step);
+          if (!t) return;
+          const it = INGREDIENTS.find(x => x.id === t.id) || INGREDIENTS[0];
+          const minV = it.micro ? 1 : 5;
+          const maxV = it.micro ? 50 : 350;
+          t.vol = Math.max(minV, Math.min(maxV, t.vol + Number(b.dataset.d)));
+          renderIngRows();
+          updateLabMetrics();
+        }));
+      }
+
+      function updateLabMetrics() {
+        const s = computeStats();
+        document.getElementById('lab-kpis').innerHTML = [
+          ['容量', `${Math.round(s.totalVol)}ml`, '#bae6fd'],
+          ['ABV', `${s.abv.toFixed(1)}%`, s.abv >= 20 ? '#fda4af' : '#f8fafc'],
+          ['甜度', `${s.brix.toFixed(1)}°`, '#fde68a'],
+          ['pH', s.ph.toFixed(1), s.ph < 3.2 ? '#fda4af' : '#a7f3d0'],
+          ['成本', `$${s.cost.toFixed(0)}`, 'var(--amber)'],
+          ['建議價', `$${s.price}`, 'var(--ok)']
+        ].map(([k, v, c]) => `<div class="kpi-box"><div class="kpi-label">${k}</div><div class="kpi-val" style="color:${c}">${v}</div></div>`).join('');
+        document.getElementById('lab-profit').textContent = `NT$ ${s.profit.toFixed(0)} (${s.marginPct}%)`;
+        document.getElementById('btn-fix-fizz').style.display = s.reactExplosion ? 'inline-flex' : 'none';
+
+        const badges = [];
+        if (s.reactExplosion) badges.push('<span class="badge warn">⚠️ 氣泡手搖會氣爆！</span>');
+        else if (s.reactFizzTopup) badges.push('<span class="badge cool">🫧 Top-up 氣泡保護</span>');
+        if (s.reactAntho) badges.push('<span class="badge cool">🦋 蝶豆花變色</span>');
+        if (s.reactCurdle) badges.push('<span class="badge warn">🥛 酸奶凝結</span>');
+        if (s.reactFoam) badges.push('<span class="badge gold">☁️ 蛋白泡沫</span>');
+        if (s.highCafAlc) badges.push('<span class="badge warn">☕ 咖啡因+烈酒</span>');
+        if (s.hasGrapefruit && s.abv > 5) badges.push('<span class="badge warn">🍊 葡萄柚交互注意</span>');
+        if (!badges.length) badges.push('<span class="badge ok">✓ 狀態穩定</span>');
+        document.getElementById('lab-badges').innerHTML = badges.join('');
+      }
+
+      document.getElementById('cat-tabs').querySelectorAll('.cat-tab').forEach(t => t.addEventListener('click', () => {
+        state.cat = t.dataset.cat;
+        document.querySelectorAll('.cat-tab').forEach(x => x.classList.toggle('active', x.dataset.cat === state.cat));
+        renderCatalog();
+      }));
+      ['lab-name', 'lab-tech', 'lab-glass', 'lab-ice'].forEach(id => {
+        document.getElementById(id).addEventListener('input', e => {
+          const map = { 'lab-name': 'drinkName', 'lab-tech': 'tech', 'lab-glass': 'glass', 'lab-ice': 'ice' };
+          state[map[id]] = e.target.value;
+          updateLabMetrics();
+        });
+      });
+      document.getElementById('btn-clear-ings').addEventListener('click', () => {
+        if (!state.ings.length) return;
+        state.ings = [];
+        renderIngRows();
+        updateLabMetrics();
+        toast('已清空配方材料');
+      });
+      document.getElementById('btn-fix-fizz').addEventListener('click', () => {
+        state.ings.forEach(inst => {
+          const it = INGREDIENTS.find(x => x.id === inst.id);
+          if (it && it.carb) inst.stage = 'topup';
+        });
+        if (state.tech === 'shake') state.tech = 'shake-topup';
+        document.getElementById('lab-tech').value = state.tech;
+        renderIngRows();
+        updateLabMetrics();
+        toast('✨ 已將所有氣泡飲切換為「最後補滿」');
+      });
+
+      /* ===================================================================
+       * 10. LIVE CANVAS2D CHEMICAL REACTION & MIXING ANIMATION
+       * =================================================================== */
+      const mixCanvas = document.getElementById('mix-canvas');
+      const mixCtx = mixCanvas.getContext('2d');
+      let animRAF = null, animStart = 0, animStats = null, animDone = false;
+      const splashParts = [];
+
+      function startMixAnimation() {
+        const s = computeStats();
+        if (!s.rows.some(r => !r.it.isGarnish)) {
+          toast('請先加入至少一種酒類或飲料！');
+          return;
+        }
+        if (animRAF) { cancelAnimationFrame(animRAF); animRAF = null; }
+        animStats = s;
+        animDone = false;
+        animStart = performance.now();
+        splashParts.length = 0;
+        for (let i = 0; i < 36; i++) {
+          splashParts.push({
+            x: 260 + (Math.random() - 0.5) * 70,
+            y: 240,
+            vx: (Math.random() - 0.5) * 6,
+            vy: -2 - Math.random() * 6,
+            r: 2 + Math.random() * 5
+          });
+        }
+        closeModal('modal-lab');
+        const stage = document.getElementById('anim-stage');
+        stage.classList.add('open');
+        stage.classList.remove('shake-screen');
+        document.getElementById('anim-done-actions').classList.remove('show');
+        document.getElementById('anim-done-box').style.display = 'none';
+        document.getElementById('btn-anim-skip').style.display = 'inline-flex';
+        document.getElementById('anim-drink-name').value = s.name;
+
+        const loop = (now) => {
+          const p = Math.min(1, (now - animStart) / 4500);
+          document.getElementById('anim-progress').style.width = `${Math.round(p * 100)}%`;
+          if (p < 0.35) {
+            document.getElementById('anim-phase').textContent = 'PHASE 1 · 倒入主體';
+            document.getElementById('anim-title').textContent = s.reactAntho ? '蝶豆花酸鹼變色中…' : '真實色澤融合中…';
+            document.getElementById('anim-desc').textContent = '依實際配方容量計算液體顏色';
+          } else if (p < 0.72) {
+            if (s.reactExplosion) {
+              stage.classList.add('shake-screen');
+              document.getElementById('anim-phase').textContent = '⚠️ 二氧化碳氣爆';
+              document.getElementById('anim-title').textContent = '雪克杯氣爆噴濺！';
+              document.getElementById('anim-desc').textContent = '氣泡飲請切換為『✨ 最後補滿』，勿手搖！';
+            } else {
+              document.getElementById('anim-phase').textContent = 'PHASE 2 · 技法演繹';
+              document.getElementById('anim-title').textContent = s.tech.includes('shake') ? '手搖降溫打發中…' : '攪拌融合降溫中…';
+              document.getElementById('anim-desc').textContent = s.reactCurdle
+                ? '⚠️ 偵測到酸奶凝結絮狀物！'
+                : (s.reactFoam ? '☁️ 蛋白綿密泡沫生成中' : '微調溫度與稀釋度');
+            }
+          } else {
+            document.getElementById('anim-phase').textContent = 'PHASE 3 · 完成';
+            document.getElementById('anim-title').textContent = s.reactExplosion
+              ? '氣爆噴濺收場（建議重調）'
+              : (s.reactFizzTopup ? '✨ Top-up 氣泡補滿！' : '特調完成！');
+            document.getElementById('anim-desc').textContent = `ABV ${s.abv.toFixed(1)}% · 成本 $${s.cost.toFixed(0)} · 建議售 $${s.price}`;
+          }
+          drawMixGlass(s, p, now);
+          if (p < 1 && !animDone) animRAF = requestAnimationFrame(loop);
+          else finishMix();
+        };
+        animRAF = requestAnimationFrame(loop);
+      }
+
+      function drawMixGlass(s, p, now) {
+        const ctx = mixCtx, W = mixCanvas.width, H = mixCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+        if (p >= 0.35 && p < 0.72 && s.tech.includes('shake')) {
+          ctx.save();
+          ctx.translate(W / 2 + Math.sin(now * 0.04) * (s.reactExplosion ? 18 : 9), H * 0.52 + Math.cos(now * 0.05) * 8);
+          ctx.rotate(Math.sin(now * 0.03) * 0.25);
+          const g = ctx.createLinearGradient(-52, 0, 52, 0);
+          g.addColorStop(0, '#475569');
+          g.addColorStop(0.4, '#e2e8f0');
+          g.addColorStop(1, '#1e293b');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(-42, 108);
+          ctx.lineTo(-54, -56);
+          ctx.lineTo(54, -56);
+          ctx.lineTo(42, 108);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(-48, s.reactExplosion ? -110 : -78, 96, 22);
+          ctx.restore();
+        } else {
+          const gx = W / 2, gy = H * 0.80;
+          const topW = s.glass === 'martini' ? 110 : s.glass === 'coupe' ? 102 : 72;
+          const botW = s.glass === 'martini' ? 8 : s.glass === 'coupe' ? 24 : 54;
+          const gh = s.glass === 'highball' ? 235 : s.glass === 'rocks' ? 145 : 118;
+          const stemH = (s.glass === 'martini' || s.glass === 'coupe') ? 100 : 0;
+
+          if (stemH > 0) {
+            ctx.strokeStyle = 'rgba(226,232,240,0.6)';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(gx, gy);
+            ctx.lineTo(gx, gy - stemH);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(226,232,240,0.45)';
+            ctx.beginPath();
+            ctx.ellipse(gx, gy, 52, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const by = gy - stemH;
+          const fill = Math.min(0.84, 0.28 + p * 0.56);
+          const ly = by - gh * fill;
+          const liqRows = s.rows.filter(r => !r.it.isGarnish);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(gx - botW, by);
+          ctx.lineTo(gx + botW, by);
+          ctx.lineTo(gx + topW, by - gh);
+          ctx.lineTo(gx - topW, by - gh);
+          ctx.closePath();
+          ctx.clip();
+
+          if (s.isFloat && liqRows.length > 1) {
+            const lg = ctx.createLinearGradient(0, by, 0, ly);
+            liqRows.forEach((row, idx) => {
+              lg.addColorStop(idx / (liqRows.length - 1), row.it.color);
+            });
+            ctx.fillStyle = lg;
+          } else {
+            ctx.fillStyle = (s.reactAntho && p < 0.28) ? '#2563eb' : s.colorHex;
+          }
+          ctx.fillRect(gx - topW, ly, topW * 2, gh * fill + 6);
+
+          // Ice visuals matching selected ice style
+          if (s.ice && s.ice !== 'none') {
+            ctx.fillStyle = 'rgba(224,242,254,0.22)';
+            ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+            ctx.lineWidth = 1.5;
+            if (s.ice === 'big') {
+              const r = Math.min(34, Math.max(20, gh * 0.2));
+              ctx.beginPath();
+              ctx.arc(gx, by - r - 18, r, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else if (s.ice === 'cube') {
+              [[gx - 22, by - 58, 32], [gx + 4, by - 96, 30], [gx - 18, by - 132, 28]].forEach(([ix, iy, sz]) => {
+                ctx.fillRect(ix, iy, sz, sz);
+                ctx.strokeRect(ix, iy, sz, sz);
+              });
+            } else if (s.ice === 'crushed') {
+              for (let i = 0; i < 16; i++) {
+                ctx.beginPath();
+                ctx.arc(gx + Math.sin(i * 2.3) * botW * 0.65, ly + 10 + ((i * 19) % Math.max(18, gh * fill * 0.8)), 5.5, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+
+          if (s.reactCurdle) {
+            ctx.fillStyle = 'rgba(248,250,252,0.88)';
+            for (let i = 0; i < 18; i++) {
+              ctx.beginPath();
+              ctx.arc(gx + Math.sin(i * 1.8) * botW * 0.7, by - 14 - (i * 8 % Math.max(20, gh * 0.6)), 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          if (s.reactFizzTopup && p > 0.5) {
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            for (let i = 0; i < 22; i++) {
+              ctx.beginPath();
+              ctx.arc(gx + Math.sin(i * 3.1) * botW * 0.75, by - ((now * 0.09 + i * 21) % Math.max(20, gh * fill)), 2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          if (s.reactFoam && p > 0.42) {
+            ctx.fillStyle = 'rgba(255,252,245,0.92)';
+            ctx.fillRect(gx - topW, ly - 22, topW * 2, 26);
+          }
+          ctx.restore();
+
+          // Glass outline
+          ctx.strokeStyle = 'rgba(226,232,240,0.75)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(gx - botW, by);
+          ctx.lineTo(gx + botW, by);
+          ctx.lineTo(gx + topW, by - gh);
+          ctx.lineTo(gx - topW, by - gh);
+          ctx.closePath();
+          ctx.stroke();
+
+          // Garnish accents on rim
+          const hasRim = s.rows.find(r => r.it.id === 'g_saltrim' || r.it.id === 'g_plumrim');
+          if (hasRim) {
+            ctx.strokeStyle = hasRim.it.id === 'g_plumrim' ? 'rgba(217,119,6,0.92)' : 'rgba(248,250,252,0.92)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(gx - topW, by - gh);
+            ctx.lineTo(gx + topW, by - gh);
+            ctx.stroke();
+          }
+          const citrus = s.rows.find(r => r.it.id === 'g_lime' || r.it.id === 'g_orange');
+          if (citrus) {
+            ctx.fillStyle = citrus.it.color;
+            ctx.beginPath();
+            ctx.arc(gx + topW - 4, by - gh, 18, Math.PI * 0.8, Math.PI * 2.1);
+            ctx.fill();
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          const herb = s.rows.find(r => r.it.id === 'g_mint' || r.it.id === 'g_rosemary');
+          if (herb) {
+            ctx.fillStyle = herb.it.color;
+            ctx.beginPath();
+            ctx.ellipse(gx - 18, by - gh - 4, 14, 7, -0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(gx - 6, by - gh - 10, 12, 6, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (s.reactExplosion && p >= 0.35 && p < 0.85) {
+          ctx.fillStyle = 'rgba(248,250,252,0.88)';
+          splashParts.forEach(pt => {
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.vy += 0.14;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      }
+
+      function finishMix() {
+        if (!animStats) return;
+        animDone = true;
+        if (animRAF) { cancelAnimationFrame(animRAF); animRAF = null; }
+        document.getElementById('anim-progress').style.width = '100%';
+        document.getElementById('anim-phase').textContent = 'PHASE 3 · 完成';
+        document.getElementById('anim-title').textContent = animStats.reactExplosion
+          ? '氣爆噴濺收場（建議重調）'
+          : (animStats.reactFizzTopup ? '✨ Top-up 氣泡補滿！' : '特調完成！');
+        document.getElementById('anim-desc').textContent = `ABV ${animStats.abv.toFixed(1)}% · 成本 $${animStats.cost.toFixed(0)} · 建議售 $${animStats.price}`;
+        drawMixGlass(animStats, 1, performance.now());
+        document.getElementById('btn-anim-skip').style.display = 'none';
+        document.getElementById('anim-done-box').style.display = 'block';
+        document.getElementById('anim-done-actions').classList.add('show');
+      }
+
+      document.getElementById('btn-start-mix').addEventListener('click', startMixAnimation);
+      document.getElementById('btn-anim-skip').addEventListener('click', finishMix);
+      document.getElementById('btn-anim-edit').addEventListener('click', () => {
+        if (animRAF) { cancelAnimationFrame(animRAF); animRAF = null; }
+        const stg = document.getElementById('anim-stage');
+        stg.classList.remove('open', 'shake-screen');
+        openLab();
+      });
+      document.getElementById('btn-anim-carry').addEventListener('click', () => {
+        if (!animStats) return;
+        if (animRAF) { cancelAnimationFrame(animRAF); animRAF = null; }
+        animStats.name = document.getElementById('anim-drink-name').value.trim() || animStats.name;
+        state.drinkName = animStats.name;
+        state.held = { stats: animStats, reviews: {} };
+        const stg = document.getElementById('anim-stage');
+        stg.classList.remove('open', 'shake-screen');
+        updateStationUI();
+        toast('🥂 已端起特調！快走去大廳與圓桌區給 5 位客人試喝');
+      });
+      document.getElementById('btn-anim-poster').addEventListener('click', () => {
+        if (!animStats) return;
+        animStats.name = document.getElementById('anim-drink-name').value.trim() || animStats.name;
+        exportPoster(animStats, {});
+      });
+
+      /* ===================================================================
+       * 11. NPC MODAL, CARRIED DRINK, PHOTO WALL & 1080x1440 POSTER EXPORT
+       * =================================================================== */
+      function openNpcModal(npcId, hs) {
+        const npc = NPCS[npcId];
+        document.getElementById('npc-avatar').textContent = npc.avatar;
+        document.getElementById('npc-name').textContent = npc.name;
+        document.getElementById('npc-role').textContent = npc.role;
+        const sr = document.getElementById('npc-score-row'), q = document.getElementById('npc-quote'), act = document.getElementById('npc-actions');
+        act.innerHTML = '';
+        const prev = state.held && state.held.reviews[npcId];
+        if (prev) {
+          sr.style.display = 'flex';
+          document.getElementById('npc-verdict').textContent = prev.verdict;
+          document.getElementById('npc-score').textContent = prev.score;
+          q.textContent = prev.quote;
+        } else {
+          sr.style.display = 'none';
+          q.textContent = npc.idle;
+        }
+
+        if (state.held) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn btn-primary';
+          b.style.flex = '1';
+          b.textContent = prev ? '再給他喝一口' : `🥂 端給${npc.name}試喝`;
+          b.addEventListener('click', () => {
+            const ev = judgeDrink(npcId, state.held.stats);
+            state.held.reviews[npcId] = ev;
+            sr.style.display = 'flex';
+            document.getElementById('npc-verdict').textContent = ev.verdict;
+            document.getElementById('npc-score').textContent = ev.score;
+            q.textContent = ev.quote;
+            rebuildHotspots();
+          });
+          act.appendChild(b);
+        }
+        if (hs && typeof hs.sitPitch === 'number') {
+          const sb = document.createElement('button');
+          sb.type = 'button';
+          sb.className = 'btn btn-amber';
+          sb.textContent = '🪑 坐下';
+          sb.addEventListener('click', () => {
+            closeModal('modal-npc');
+            state.sitting = true;
+            document.body.classList.add('is-sitting');
+            document.getElementById('btn-stand').classList.add('show');
+            camTarget = { yaw: effectiveYaw(hs.yaw), pitch: hs.sitPitch };
+            state.fov = Math.max(54, computeResponsiveFov() - 12);
+          });
+          act.appendChild(sb);
+        }
+        openModal('modal-npc');
+      }
+
+      document.getElementById('btn-hud-drink').addEventListener('click', () => {
+        if (!state.held) return;
+        const s = state.held.stats;
+        document.getElementById('carried-body').innerHTML = `
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:46px; height:46px; border-radius:12px; background:${s.colorHex}; border:1px solid var(--border-gold); flex-shrink:0;"></div>
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:15px; overflow:hidden; text-overflow:ellipsis;">${escHtml(s.name)}</div>
+              <div style="font-size:12px; color:var(--amber);">ABV ${s.abv.toFixed(1)}% · 成本 $${s.cost.toFixed(0)} · 已試喝 ${Object.keys(state.held.reviews).length}/5 位</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-car-poster" class="btn btn-amber" type="button" style="flex:1;">💾 匯出海報</button>
+            <button id="btn-car-drop" class="btn btn-danger" type="button">🗑️ 倒掉</button>
+          </div>`;
+        document.getElementById('btn-car-poster').addEventListener('click', () => {
+          closeModal('modal-carried');
+          exportPoster(s, state.held.reviews);
+        });
+        document.getElementById('btn-car-drop').addEventListener('click', () => {
+          state.held = null;
+          closeModal('modal-carried');
+          updateStationUI();
+          toast('已倒掉這杯特調');
+        });
+        openModal('modal-carried');
+      });
+
+      function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+        const chars = Array.from(String(text || ''));
+        let line = '', lineCount = 0, curY = y;
+        for (let i = 0; i < chars.length; i++) {
+          const test = line + chars[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lineCount++;
+            if (lineCount === maxLines) {
+              ctx.fillText(line.slice(0, Math.max(1, line.length - 1)) + '…', x, curY);
+              return curY + lineHeight;
+            }
+            ctx.fillText(line, x, curY);
+            line = chars[i];
+            curY += lineHeight;
+          } else {
+            line = test;
+          }
+        }
+        if (line) {
+          ctx.fillText(line, x, curY);
+          curY += lineHeight;
+        }
+        return curY;
+      }
+
+      const CJK_FONT = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+
+      function exportPoster(s, reviews) {
+        const firstQuote = Object.values(reviews)[0]?.quote || '';
+        const rec = {
+          name: s.name,
+          color: s.colorHex,
+          abv: s.abv.toFixed(1),
+          cost: s.cost.toFixed(0),
+          quote: firstQuote || '1shot 實驗室特調收藏',
+          ts: new Date().toLocaleDateString('zh-TW')
+        };
+        const existingIdx = state.wall.findIndex(w => w.name === rec.name && w.abv === rec.abv);
+        if (existingIdx >= 0) {
+          // Update quote if user now has judge reviews
+          if (firstQuote) {
+            state.wall[existingIdx] = rec;
+            lsSet('1shot_pub_wall', state.wall.slice(0, 24));
+          }
+        } else {
+          state.wall.unshift(rec);
+          state.wall = state.wall.slice(0, 24);
+          lsSet('1shot_pub_wall', state.wall);
+        }
+
+        const c = document.getElementById('poster-canvas'), ctx = c.getContext('2d');
+        ctx.fillStyle = '#05070b';
+        ctx.fillRect(0, 0, 1080, 1440);
+        ctx.strokeStyle = '#f0b65e';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(36, 36, 1008, 1368);
+        ctx.strokeStyle = 'rgba(47,140,255,0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(52, 52, 976, 1336);
+        ctx.fillStyle = '#f0b65e';
+        ctx.font = 'italic 900 64px Georgia, serif';
+        ctx.fillText('1shot Lounge Bar', 84, 148);
+        ctx.fillStyle = '#2f8cff';
+        ctx.font = `600 26px ${CJK_FONT}`;
+        ctx.fillText('Less Perfect More Interesting', 84, 194);
+
+        // Color swatch box (x: 776..996)
+        ctx.fillStyle = s.colorHex;
+        ctx.fillRect(776, 92, 220, 220);
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(776, 92, 220, 220);
+
+        // Drink name wrapped safely to avoid colliding with swatch box
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 48px ${CJK_FONT}`;
+        if (ctx.measureText(s.name).width > 660) ctx.font = `900 38px ${CJK_FONT}`;
+        const afterTitleY = drawWrappedText(ctx, s.name, 84, 276, 668, 52, 2);
+
+        const metaY = Math.max(352, afterTitleY + 18);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = `700 29px ${CJK_FONT}`;
+        ctx.fillText(`ABV ${s.abv.toFixed(1)}%  |  甜度 ${s.brix.toFixed(1)}°Bx  |  pH ${s.ph.toFixed(1)}`, 84, metaY);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = `700 29px ${CJK_FONT}`;
+        ctx.fillText(`成本 NT$ ${s.cost.toFixed(0)}  |  建議價 NT$ ${s.price} (毛利 ${s.marginPct}%)`, 84, metaY + 50);
+
+        let y = metaY + 128;
+        ctx.fillStyle = '#f0b65e';
+        ctx.font = `800 30px ${CJK_FONT}`;
+        ctx.fillText('配方比例', 84, y);
+        y += 50;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = `600 27px ${CJK_FONT}`;
+        s.rows.slice(0, 9).forEach(r => {
+          const tag = r.it.isGarnish ? '[裝飾]' : (r.inst.stage === 'topup' ? '[Top-up]' : '[主體]');
+          ctx.fillText(`• ${tag} ${r.it.name}  ${r.vol}ml`, 84, y);
+          y += 44;
+        });
+
+        y = Math.max(y + 32, 950);
+        ctx.fillStyle = '#f0b65e';
+        ctx.font = `800 30px ${CJK_FONT}`;
+        ctx.fillText('毒舌評審紀錄', 84, y);
+        y += 48;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `500 24px ${CJK_FONT}`;
+        const revs = Object.entries(reviews);
+        if (!revs.length) {
+          ctx.fillText('尚未給客人試喝，快去收集 5 位毒舌評價！', 84, y);
+        } else {
+          revs.slice(0, 5).forEach(([id, rv]) => {
+            const line = `${NPCS[id].avatar} ${NPCS[id].name} (${rv.score}分)：${rv.quote}`;
+            y = drawWrappedText(ctx, line, 84, y, 912, 34, 2) + 12;
+          });
+        }
+
+        try {
+          const url = c.toDataURL('image/png');
+          document.getElementById('poster-img').src = url;
+          const dl = document.getElementById('poster-dl');
+          dl.href = url;
+          const safeFile = s.name.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 32) || '1shot-recipe';
+          dl.download = `${safeFile}.png`;
+          document.getElementById('webview-tip').style.display = isInAppWebView ? 'block' : 'none';
+          openModal('modal-poster');
+        } catch {
+          toast('匯出圖片失敗，請稍後再試');
+        }
+      }
+
+      document.getElementById('btn-poster-share').addEventListener('click', () => {
+        document.getElementById('poster-canvas').toBlob(async blob => {
+          if (!blob) { toast('💡 請直接長按上方圖片 → 儲存到相簿'); return; }
+          const file = new File([blob], '1shot-recipe.png', { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: '1shot 配方海報' });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          toast('💡 請直接長按上方圖片 → 儲存到相簿');
+        }, 'image/png');
+      });
+
+      function openWall() {
+        const g = document.getElementById('wall-grid');
+        document.getElementById('btn-clear-wall').style.display = state.wall.length ? 'inline-flex' : 'none';
+        g.innerHTML = !state.wall.length
+          ? '<div style="grid-column:1/-1; text-align:center; padding:28px; color:var(--muted); font-size:13px;">照片牆目前是空的，匯出配方海報後就會自動掛上牆！</div>'
+          : state.wall.map((w, idx) => `
+              <div class="wall-card">
+                <div style="display:flex; align-items:center; gap:9px;">
+                  <div style="width:38px; height:38px; border-radius:9px; background:${escHtml(w.color || '#2f8cff')}; border:1px solid #fde68a; flex-shrink:0;"></div>
+                  <div style="min-width:0; flex:1;">
+                    <div style="font-size:13px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(w.name)}</div>
+                    <div style="font-size:10.5px; color:var(--amber);">ABV ${escHtml(w.abv)}% · $${escHtml(w.cost)}</div>
+                  </div>
+                  <button type="button" class="wall-del" data-wdel="${idx}" aria-label="刪除此配方">✕</button>
+                </div>
+                <div style="font-size:11.5px; color:#cbd5e1;">「${escHtml(w.quote)}」</div>
+              </div>`).join('');
+        g.querySelectorAll('.wall-del').forEach(btn => btn.addEventListener('click', () => {
+          state.wall.splice(Number(btn.dataset.wdel), 1);
+          lsSet('1shot_pub_wall', state.wall);
+          openWall();
+        }));
+        openModal('modal-wall');
+      }
+
+      document.getElementById('btn-clear-wall').addEventListener('click', () => {
+        if (!state.wall.length) return;
+        state.wall = [];
+        lsSet('1shot_pub_wall', state.wall);
+        openWall();
+        toast('已清空配方照片牆');
+      });
+
+      function openSpiritsRef() {
+        const groups = [
+          ['spirits', '🥃 烈酒基酒'],
+          ['liqueurs', '🍸 利口酒／苦精'],
+          ['syrups', '🍯 糖／糖漿']
+        ];
+        document.getElementById('spirits-ref-body').innerHTML = groups.map(([cat, title]) => {
+          const cards = INGREDIENTS.filter(x => x.cat === cat).map(it =>
+            `<div class="wall-card"><div style="font-weight:800; color:#fde68a; font-size:13px;">${escHtml(it.name)}</div>${it.brands.map(b =>
+              `<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:#cbd5e1;"><span>${escHtml(b.name)}</span><span>$${(b.price / b.cap).toFixed(2)}/ml</span></div>`
+            ).join('')}</div>`
+          ).join('');
+          return `<div class="ref-group-title">${title}</div>${cards}`;
+        }).join('');
+        openModal('modal-spirits');
+      }
+
+      /* ===================================================================
+       * 12. MODALS, SETTINGS, KEYBOARD ESC & MAIN LOOP
+       * =================================================================== */
+      const openModal = id => {
+        if (typeof resetJoystick === 'function') resetJoystick();
+        if (typeof walkKeys !== 'undefined') walkKeys.clear();
+        document.getElementById(id).classList.add('open');
+      };
+      const closeModal = id => document.getElementById(id).classList.remove('open');
+      document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach(bd => bd.addEventListener('click', e => {
+        if (e.target === bd) bd.classList.remove('open');
+      }));
+      const walkKeys = new Set();
+      const isTextFocused = () => {
+        const el = document.activeElement;
+        return el && (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable);
+      };
+      const isUiBlockingWalk = () => (
+        !!document.querySelector('.modal-backdrop.open') ||
+        document.getElementById('anim-stage').classList.contains('open')
+      );
+      document.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+          if (isTextFocused() || isUiBlockingWalk()) return;
+          if (k.startsWith('arrow')) e.preventDefault();
+          walkKeys.add(k);
+          return;
+        }
+        if (e.key !== 'Escape') return;
+        const poster = document.getElementById('modal-poster');
+        if (poster.classList.contains('open')) { poster.classList.remove('open'); return; }
+        const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+        if (openModals.length) { openModals[openModals.length - 1].classList.remove('open'); }
+      });
+      document.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        walkKeys.delete(k);
+      });
+
+      document.getElementById('btn-hud-wall').addEventListener('click', openWall);
+      document.getElementById('btn-hud-audio').addEventListener('click', () => openModal('modal-audio'));
+      document.getElementById('btn-hud-settings').addEventListener('click', () => openModal('modal-settings'));
+      document.getElementById('btn-dismiss-preview').addEventListener('click', () => document.getElementById('preview-badge').classList.remove('show'));
+      document.querySelectorAll('#audio-modes .mode-btn').forEach(b => b.addEventListener('click', () => setAudioMode(b.dataset.mode)));
+      document.getElementById('audio-vol').addEventListener('input', e => {
+        audioVol = parseFloat(e.target.value);
+        document.getElementById('audio-vol-label').textContent = `${Math.round(audioVol * 100)}%`;
+        if (masterGain) masterGain.gain.value = audioVol;
+      });
+
+      const syncSettingsUI = () => {
+        document.getElementById('set-quality').value = state.settings.quality;
+        document.getElementById('set-sens').value = state.settings.sens;
+        document.getElementById('set-sens-val').textContent = `${state.settings.sens.toFixed(1)}x`;
+        document.getElementById('set-flip-ent').checked = state.settings.flipEntrance;
+        document.getElementById('set-candle').checked = state.settings.candle;
+        document.getElementById('set-debug').checked = state.settings.debug;
+        document.getElementById('set-walk-bob').value = state.settings.walkBob;
+        document.getElementById('set-walk-bob-val').textContent = `${state.settings.walkBob.toFixed(1)}x`;
+        document.getElementById('set-joystick').checked = state.settings.joystick;
+        document.getElementById('set-footstep').checked = state.settings.footstep;
+        document.getElementById('joy-wrap').classList.toggle('hidden', !state.settings.joystick);
+        document.body.classList.toggle('candle-fx', state.settings.candle);
+        document.getElementById('debug-readout').classList.toggle('show', state.settings.debug);
+      };
+      syncSettingsUI();
+
+      document.getElementById('set-quality').addEventListener('change', e => {
+        state.settings.quality = e.target.value;
+        lsSet('1shot_pub_cfg', state.settings);
+        resizeCanvas();
+        if (!usingFallback2D && imageCache[state.station]) uploadSafeTexture(imageCache[state.station].source);
+        toast(`已切換畫質模式：${e.target.options[e.target.selectedIndex].text}`);
+      });
+      document.getElementById('set-sens').addEventListener('input', e => {
+        state.settings.sens = parseFloat(e.target.value);
+        syncSettingsUI();
+        lsSet('1shot_pub_cfg', state.settings);
+      });
+      document.getElementById('set-flip-ent').addEventListener('change', e => {
+        state.settings.flipEntrance = e.target.checked;
+        lsSet('1shot_pub_cfg', state.settings);
+        rebuildHotspots();
+      });
+      document.getElementById('set-candle').addEventListener('change', e => {
+        state.settings.candle = e.target.checked;
+        syncSettingsUI();
+        lsSet('1shot_pub_cfg', state.settings);
+      });
+      document.getElementById('set-debug').addEventListener('change', e => {
+        state.settings.debug = e.target.checked;
+        syncSettingsUI();
+        lsSet('1shot_pub_cfg', state.settings);
+      });
+      document.getElementById('set-walk-bob').addEventListener('input', e => {
+        state.settings.walkBob = parseFloat(e.target.value);
+        syncSettingsUI();
+        lsSet('1shot_pub_cfg', state.settings);
+      });
+      document.getElementById('set-joystick').addEventListener('change', e => {
+        state.settings.joystick = e.target.checked;
+        if (!state.settings.joystick && typeof resetJoystick === 'function') resetJoystick();
+        syncSettingsUI();
+        lsSet('1shot_pub_cfg', state.settings);
+      });
+      document.getElementById('set-footstep').addEventListener('change', e => {
+        state.settings.footstep = e.target.checked;
+        lsSet('1shot_pub_cfg', state.settings);
+      });
+      document.getElementById('btn-set-reset-view').addEventListener('click', () => {
+        const st = STATIONS[state.station];
+        state.sitting = false;
+        state.walkZoomOffset = 0;
+        state.strafeYawOffset = 0;
+        if (typeof resetJoystick === 'function') resetJoystick();
+        document.body.classList.remove('is-sitting');
+        document.getElementById('btn-stand').classList.remove('show');
+        camTarget = { yaw: st.defaultYaw, pitch: st.defaultPitch };
+        state.fov = computeResponsiveFov();
+        closeModal('modal-settings');
+      });
+
+      // Virtual Joystick State & Pointer Handling (Independent Multi-Touch Pointer ID)
+      const joyWrap = document.getElementById('joy-wrap');
+      const joyBase = document.getElementById('joy-base');
+      const joyKnob = document.getElementById('joy-knob');
+      const joyHint = document.getElementById('joy-hint');
+      const joyRingProg = document.getElementById('joy-ring-prog');
+      const JOY_RING_LEN = 326.73;
+
+      let joyPointerId = null;
+      let joyTouchX = 0, joyTouchY = 0;
+      let walkPhase = 0, walkEnv = 0, lastStepIdx = 0;
+      let walkNavTimer = 0, walkNavTarget = null, walkNavCooldown = 0;
+      let lastFrameTime = performance.now();
+      let knobPaintedRest = true;
+
+      function paintKnob(nx, ny) {
+        const baseW = joyBase.offsetWidth || 112;
+        const maxR = Math.max(22, baseW * 0.31);
+        joyKnob.style.transform = `translate(calc(-50% + ${(nx * maxR).toFixed(1)}px), calc(-50% + ${(-ny * maxR).toFixed(1)}px))`;
+        knobPaintedRest = (nx === 0 && ny === 0);
+      }
+
+      function resetJoystick() {
+        joyPointerId = null;
+        joyTouchX = 0;
+        joyTouchY = 0;
+        walkNavTimer = 0;
+        walkNavTarget = null;
+        joyWrap.classList.remove('active');
+        joyHint.classList.remove('show', 'nav-lock');
+        joyRingProg.style.strokeDashoffset = String(JOY_RING_LEN);
+        paintKnob(0, 0);
+      }
+
+      function updateJoyFromEvent(e) {
+        const rect = joyBase.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const maxR = Math.max(24, rect.width * 0.38);
+        let dx = (e.clientX - cx) / maxR;
+        let dy = -(e.clientY - cy) / maxR; // up = +1 (forward)
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1) { dx /= dist; dy /= dist; }
+        joyTouchX = dx;
+        joyTouchY = dy;
+        paintKnob(dx, dy);
+      }
+
+      joyBase.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (joyPointerId !== null || isUiBlockingWalk()) return;
+        joyPointerId = e.pointerId;
+        joyWrap.classList.add('active');
+        try { joyBase.setPointerCapture(e.pointerId); } catch {}
+        if (state.settings.footstep) ensureAudio();
+        updateJoyFromEvent(e);
+      });
+      window.addEventListener('pointermove', e => {
+        if (e.pointerId !== joyPointerId) return;
+        updateJoyFromEvent(e);
+      });
+      const endJoyPtr = e => {
+        if (e.pointerId !== joyPointerId) return;
+        resetJoystick();
+      };
+      window.addEventListener('pointerup', endJoyPtr);
+      window.addEventListener('pointercancel', endJoyPtr);
+
+      const fbCtx = panoFallback.getContext('2d');
+      function renderLoop(now = performance.now()) {
+        requestAnimationFrame(renderLoop);
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+        if (walkNavCooldown > 0) walkNavCooldown = Math.max(0, walkNavCooldown - dt);
+
+        // Camera target lerp or drag inertia
+        if (camTarget) {
+          let dy = camTarget.yaw - state.yaw;
+          while (dy > 180) dy -= 360;
+          while (dy < -180) dy += 360;
+          const dp = camTarget.pitch - state.pitch;
+          state.yaw = normYaw(state.yaw + dy * 0.12);
+          state.pitch += dp * 0.12;
+          state.strafeYawOffset *= 0.85;
+          if (Math.abs(state.strafeYawOffset) < 0.05) state.strafeYawOffset = 0;
+          if (state.sitting) {
+            state.walkZoomOffset *= 0.85;
+            if (Math.abs(state.walkZoomOffset) < 0.05) state.walkZoomOffset = 0;
+          }
+          if (Math.abs(dy) < 0.4 && Math.abs(dp) < 0.4) camTarget = null;
+        } else if (pointers.size === 0) {
+          state.yaw = normYaw(state.yaw + state.velYaw);
+          state.pitch = Math.max(-72, Math.min(72, state.pitch + state.velPitch));
+          state.velYaw *= 0.9;
+          state.velPitch *= 0.9;
+          if (Math.abs(state.velYaw) < 0.002) state.velYaw = 0;
+          if (Math.abs(state.velPitch) < 0.002) state.velPitch = 0;
+        }
+
+        // Merge joystick + keyboard input (Option A: lateral strafe)
+        let joyX = joyTouchX, joyY = joyTouchY;
+        if (joyPointerId === null && !isUiBlockingWalk() && walkKeys.size > 0) {
+          let kx = 0, ky = 0;
+          if (walkKeys.has('a') || walkKeys.has('arrowleft')) kx -= 1;
+          if (walkKeys.has('d') || walkKeys.has('arrowright')) kx += 1;
+          if (walkKeys.has('w') || walkKeys.has('arrowup')) ky += 1;
+          if (walkKeys.has('s') || walkKeys.has('arrowdown')) ky -= 1;
+          const km = Math.hypot(kx, ky);
+          if (km > 1) { kx /= km; ky /= km; }
+          joyX = kx;
+          joyY = ky;
+          paintKnob(kx, ky);
+          joyWrap.classList.toggle('active', km > 0.05);
+        } else if (joyPointerId === null) {
+          if (!knobPaintedRest) paintKnob(0, 0);
+          joyWrap.classList.remove('active');
+        }
+
+        const rawMag = Math.hypot(joyX, joyY);
+        const mag = rawMag > 0.08 ? Math.min(1, (rawMag - 0.08) / 0.92) : 0;
+        if (mag === 0) { joyX = 0; joyY = 0; }
+        else { const sc = mag / rawMag; joyX *= sc; joyY *= sc; }
+
+        // Auto stand up when starting to walk while seated
+        if (mag > 0.12 && state.sitting) {
+          state.sitting = false;
+          document.body.classList.remove('is-sitting');
+          document.getElementById('btn-stand').classList.remove('show');
+          state.fov = computeResponsiveFov();
+        }
+
+        // Smooth walking envelope & gait phase
+        walkEnv += (mag - walkEnv) * Math.min(1, dt * (mag > walkEnv ? 7.0 : 5.5));
+        if (walkEnv < 0.002) walkEnv = 0;
+        if (mag > 0.05) {
+          camTarget = null;
+          walkPhase += dt * (2.6 + mag * 3.0);
+          state.walkZoomOffset = Math.max(-18, Math.min(10, state.walkZoomOffset - joyY * 9 * dt));
+          state.strafeYawOffset = Math.max(-12, Math.min(12, state.strafeYawOffset + joyX * 11 * dt));
+        }
+        const stepIdx = Math.floor((walkPhase + Math.PI * 0.5) / Math.PI);
+        if (mag > 0.12 && stepIdx !== lastStepIdx) {
+          lastStepIdx = stepIdx;
+          playFootstep(stepIdx % 2 === 0, mag);
+        } else if (mag <= 0.12) {
+          lastStepIdx = stepIdx;
+        }
+
+        // Forward / Backward station walk-in transition (smart nav lock within ±26°)
+        let lockedNav = null;
+        if (mag > 0.65 && Math.abs(joyY) > 0.62 && walkNavCooldown <= 0 && !isUiBlockingWalk()) {
+          const heading = normYaw(state.yaw + state.strafeYawOffset + (joyY > 0 ? 0 : 180));
+          let bestDiff = 26;
+          STATIONS[state.station].hotspots.forEach(hs => {
+            if (hs.kind !== 'nav') return;
+            const d = Math.abs(normYaw(effectiveYaw(hs.yaw) - heading));
+            if (d < bestDiff) { bestDiff = d; lockedNav = hs; }
+          });
+        }
+
+        if (lockedNav) {
+          if (walkNavTarget !== lockedNav.target) { walkNavTarget = lockedNav.target; walkNavTimer = 0; }
+          const needSec = joyY > 0 ? 1.15 : 1.3;
+          walkNavTimer += dt;
+          const pct = Math.min(1, walkNavTimer / needSec);
+          joyRingProg.style.strokeDashoffset = String((JOY_RING_LEN * (1 - pct)).toFixed(1));
+          joyHint.textContent = `${joyY > 0 ? '前進進入' : '退回'} → ${lockedNav.label}`;
+          joyHint.classList.add('show', 'nav-lock');
+          if (pct >= 1) {
+            const tgt = lockedNav.target;
+            resetJoystick();
+            walkNavCooldown = 1.2;
+            goToStation(tgt);
+          }
+        } else {
+          walkNavTimer = 0;
+          walkNavTarget = null;
+          joyRingProg.style.strokeDashoffset = String(JOY_RING_LEN);
+          joyHint.classList.remove('nav-lock');
+          if (mag > 0.12) {
+            const label = Math.abs(joyY) >= Math.abs(joyX)
+              ? (joyY > 0 ? '往前步行中' : '往後退步中')
+              : (joyX > 0 ? '往右跨步中' : '往左跨步中');
+            joyHint.textContent = label;
+            joyHint.classList.add('show');
+          } else {
+            joyHint.classList.remove('show');
+          }
+        }
+
+        // First-person head bob, lateral sway, body roll & subtle surge
+        const s = state.settings.walkBob;
+        const strideScale = Math.abs(joyY) >= Math.abs(joyX) ? (joyY >= 0 ? 1.0 : 0.8) : 0.78;
+        const bobPitch = Math.cos(walkPhase * 2) * 0.85 * strideScale * walkEnv * s;
+        const swayYaw = Math.sin(walkPhase) * (0.95 + Math.abs(joyX) * 0.9) * walkEnv * s;
+        const stepRoll = Math.sin(walkPhase) * (0.75 + Math.abs(joyX) * 0.55) * walkEnv * s;
+        const leanRoll = joyX * 1.45 * walkEnv * s;
+        const leanPitch = joyY * -0.85 * walkEnv * s;
+        const surgeFov = Math.cos(walkPhase * 2) * 0.45 * Math.abs(joyY) * walkEnv * s;
+
+        const effYaw = normYaw(state.yaw + state.strafeYawOffset + swayYaw);
+        const effPitch = Math.max(-78, Math.min(78, state.pitch + bobPitch + leanPitch));
+        const effRoll = Math.max(-5, Math.min(5, stepRoll + leanRoll));
+        const effFov = Math.max(42, Math.min(102, state.fov + state.walkZoomOffset + surgeFov));
+
+        if (state.settings.debug) {
+          document.getElementById('debug-readout').textContent =
+            `yaw:${normYaw(state.yaw).toFixed(1)}° pitch:${state.pitch.toFixed(1)}° fov:${effFov.toFixed(0)}° roll:${effRoll.toFixed(1)}° strafe:${state.strafeYawOffset.toFixed(1)}° mode:${usingFallback2D ? '2D' : 'GL'}`;
+        }
+
+        const flip = (state.station === '04_entrance' && state.settings.flipEntrance) ? 1.0 : 0.0;
+        if (!usingFallback2D && gl && program && !gl.isContextLost()) {
+          gl.viewport(0, 0, panoCanvas.width, panoCanvas.height);
+          gl.useProgram(program);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, panoTex);
+          gl.uniform1f(uYaw, effYaw);
+          gl.uniform1f(uPitch, effPitch);
+          gl.uniform1f(uRoll, effRoll);
+          gl.uniform1f(uFov, effFov);
+          gl.uniform1f(uAspect, panoCanvas.width / Math.max(1, panoCanvas.height));
+          gl.uniform1f(uFlipX, flip);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        } else if (imageCache[state.station]) {
+          const src = imageCache[state.station].source;
+          const W = panoFallback.width, H = panoFallback.height;
+          fbCtx.clearRect(0, 0, W, H);
+          const sw = src.naturalWidth || src.width || 1024;
+          const sh = src.naturalHeight || src.height || 512;
+          const aspect = W / Math.max(1, H);
+          const vFovRad = (effFov * Math.PI) / 180;
+          const hFovDeg = (2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect) * 180) / Math.PI;
+          const cw = Math.min(sw, sw * (Math.min(359, hFovDeg) / 360));
+          const ch = Math.min(sh, sh * (Math.min(179, effFov) / 180));
+          let uCenter = (((effYaw / 360) + 0.5) % 1 + 1) % 1;
+          if (flip > 0.5) uCenter = (1.0 - uCenter) % 1;
+          const pitchNorm = Math.max(0, Math.min(1, 0.5 - effPitch / 180));
+          const sy = Math.max(0, Math.min(sh - ch, pitchNorm * sh - ch / 2));
+          const startX = ((uCenter * sw - cw / 2) % sw + sw) % sw;
+
+          if (Math.abs(effRoll) > 0.01) {
+            const rRad = Math.abs(effRoll) * Math.PI / 180;
+            const fitScale = Math.max(1.0, Math.cos(rRad) + Math.max(aspect, 1 / aspect) * Math.sin(rRad) + 0.01);
+            panoFallback.style.transform = `rotate(${effRoll.toFixed(2)}deg) scale(${fitScale.toFixed(3)})`;
+          } else {
+            panoFallback.style.transform = 'none';
+          }
+
+          fbCtx.save();
+          if (flip > 0.5) {
+            fbCtx.translate(W, 0);
+            fbCtx.scale(-1, 1);
+          }
+          if (startX + cw <= sw) {
+            fbCtx.drawImage(src, startX, sy, cw, ch, 0, 0, W, H);
+          } else {
+            const w1 = sw - startX;
+            const w2 = cw - w1;
+            const dw1 = (w1 / cw) * W;
+            fbCtx.drawImage(src, startX, sy, w1, ch, 0, 0, dw1, H);
+            fbCtx.drawImage(src, 0, sy, w2, ch, dw1, 0, W - dw1, H);
+          }
+          fbCtx.restore();
+        }
+
+        const cam = { yaw: effYaw, pitch: effPitch, fov: effFov, roll: effRoll };
+        activeHotspotEls.forEach(({ hs, el }) => {
+          const pos = projectHotspot(effectiveYaw(hs.yaw), hs.pitch, el.offsetWidth, cam);
+          if (!pos) {
+            el.style.display = 'none';
+          } else {
+            el.style.display = 'inline-flex';
+            el.style.left = `${pos.x}px`;
+            el.style.top = `${pos.y}px`;
+          }
+        });
+      }
+
+      loadStationImage('04_entrance', entry => {
+        if (!usingFallback2D) uploadSafeTexture(entry.source);
+        updateStationUI();
+        renderLoop();
+        setTimeout(() => lazyPreloadOthers('04_entrance'), 900);
+      });
+    })();
+  </script>
+</body>
+</html>
